@@ -1,3 +1,4 @@
+
 import type {
   Category,
   Difficulty,
@@ -7,9 +8,6 @@ import type {
 
 /**
  * Represents a vocabulary entry returned by the backend.
- *
- * The definition can be null because some imported vocabulary entries
- * may not have a definition in the source dataset.
  */
 export interface VocabularyWord {
   id?: number | string;
@@ -20,27 +18,111 @@ export interface VocabularyWord {
 }
 
 /**
- * Base URL for the deployed or local WordQuest API.
+ * Guest-device registration response.
  *
- * In production, configure VITE_API_BASE_URL in the frontend hosting
- * environment. The localhost URL is only a development fallback.
+ * The raw device token is returned only when the backend creates
+ * a new device. When recovering an existing device, the frontend
+ * retains and reuses the previously stored token.
+ */
+export interface GuestSession {
+  device_id: string;
+  device_token: string | null;
+  free_plays_total: number;
+  free_plays_used: number;
+  free_plays_remaining: number;
+}
+
+/** Current status of the registered guest device. */
+export interface DeviceStatus {
+  device_id: string;
+  registered: boolean;
+  linked_to_account: boolean;
+  free_plays_total: number;
+  free_plays_used: number;
+  free_plays_remaining: number;
+}
+
+/**
+ * Base URL for the deployed or local WordQuest API.
  */
 const API_BASE = (
   import.meta.env.VITE_API_BASE_URL || "http://localhost:8000"
 ).replace(/\/$/, "");
 
 /**
+ * Browser storage key for the server-issued device credential.
+ *
+ * The backend stores only a SHA-256 hash of this credential.
+ * The raw credential must be retained by the browser so it can
+ * authenticate subsequent requests.
+ */
+const DEVICE_TOKEN_STORAGE_KEY = "wordquest_device_token";
+
+/**
+ * Reads the saved device credential.
+ *
+ * Returns null if the application is not running in a browser
+ * or if the device has not yet been registered.
+ */
+function getStoredDeviceToken(): string | null {
+  if (typeof window === "undefined") return null;
+
+  return window.localStorage.getItem(DEVICE_TOKEN_STORAGE_KEY);
+}
+
+/**
+ * Saves a newly issued device credential.
+ */
+function saveDeviceToken(token: string): void {
+  if (typeof window === "undefined") {
+    throw new Error("Device registration requires a browser.");
+  }
+
+  window.localStorage.setItem(DEVICE_TOKEN_STORAGE_KEY, token);
+}
+
+/**
+ * Creates a unique idempotency key for a new puzzle-start action.
+ *
+ * crypto.randomUUID() is preferred. The fallback uses browser
+ * cryptographic randomness rather than Math.random().
+ */
+function createIdempotencyKey(): string {
+  if (
+    typeof crypto !== "undefined" &&
+    typeof crypto.randomUUID === "function"
+  ) {
+    return crypto.randomUUID();
+  }
+
+  if (
+    typeof crypto !== "undefined" &&
+    typeof crypto.getRandomValues === "function"
+  ) {
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+
+    return Array.from(bytes)
+      .map((value) => value.toString(16).padStart(2, "0"))
+      .join("");
+  }
+
+  throw new Error(
+    "Secure request identification is not supported by this browser.",
+  );
+}
+
+/**
  * Sends an HTTP request to the WordQuest backend.
  *
  * Responsibilities:
  * - Adds JSON headers.
- * - Converts JSON responses into typed data.
- * - Extracts backend error messages where available.
- * - Provides a clear message when the API cannot be reached.
+ * - Attaches the saved device credential when available.
+ * - Parses JSON responses.
+ * - Extracts useful FastAPI error messages.
+ * - Reports network connectivity errors.
  *
- * @param path - API endpoint path, relative to API_BASE.
- * @param init - Optional fetch configuration.
- * @returns The parsed response in the requested type.
+ * A caller may override or add headers through RequestInit.
  */
 async function request<T>(
   path: string,
@@ -48,17 +130,27 @@ async function request<T>(
 ): Promise<T> {
   let response: Response;
 
+  const headers = new Headers(init?.headers);
+
+  if (!headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+
+  // Attach the device credential to authenticated device requests.
+  const deviceToken = getStoredDeviceToken();
+
+  if (deviceToken && !headers.has("X-Device-Token")) {
+    headers.set("X-Device-Token", deviceToken);
+  }
+
   try {
     response = await fetch(`${API_BASE}${path}`, {
       ...init,
-      headers: {
-        "Content-Type": "application/json",
-        ...(init?.headers || {}),
-      },
+      headers,
     });
   } catch {
     throw new Error(
-      `Cannot reach the WordQuest API at ${API_BASE}. Check that the backend is running and VITE_API_BASE_URL is correct.`,
+      `Cannot reach the WordQuest API at ${API_BASE}. Check your internet connection and backend URL.`,
     );
   }
 
@@ -86,10 +178,69 @@ async function request<T>(
 }
 
 /**
+ * Registers a new guest device or recovers an existing device.
+ *
+ * First visit:
+ * - Calls POST /players/guest without a device token.
+ * - Receives a new server-issued credential.
+ * - Stores the credential in browser local storage.
+ *
+ * Returning visit:
+ * - Sends the saved credential to POST /players/guest.
+ * - Backend recovers the existing device and its free-play usage.
+ *
+ * If the saved credential is rejected, it is removed. The function
+ * does not silently create a replacement device, because doing so
+ * could reset the free-play allowance.
+ */
+export async function registerGuestDevice(): Promise<GuestSession> {
+  const existingToken = getStoredDeviceToken();
+
+  const headers = new Headers();
+
+  if (existingToken) {
+    headers.set("X-Device-Token", existingToken);
+  }
+
+  const session = await request<GuestSession>(
+    "/api/v1/players/guest",
+    {
+      method: "POST",
+      headers,
+      body: JSON.stringify({}),
+    },
+  );
+
+  if (session.device_token) {
+    saveDeviceToken(session.device_token);
+  } else if (!existingToken) {
+    throw new Error(
+      "The backend did not return a device credential. Please try again.",
+    );
+  }
+
+  return session;
+}
+
+/**
+ * Retrieves the current device's free-play status.
+ *
+ * Requires a previously registered device credential.
+ */
+export async function getDeviceStatus(): Promise<DeviceStatus> {
+  if (!getStoredDeviceToken()) {
+    throw new Error(
+      "This device has not been registered. Please register as a guest first.",
+    );
+  }
+
+  return request<DeviceStatus>("/api/v1/players/device");
+}
+
+/**
  * Converts the category response into the frontend Category format.
  *
- * This supports either a direct array or common paginated response
- * formats, allowing the frontend to tolerate minor API changes.
+ * Supports a direct array or common paginated response formats.
  */
 function normaliseCategories(payload: unknown): Category[] {
   const list = Array.isArray(payload)
@@ -124,14 +275,10 @@ function normaliseCategories(payload: unknown): Category[] {
           ? null
           : String(item.description),
     }))
-    .filter(
-      (item) => item.id !== undefined && item.id !== null,
-    );
+    .filter((item) => item.id !== "undefined");
 }
 
-/**
- * Retrieves all active categories available to the game.
- */
+/** Retrieves all active categories available to the game. */
 export async function getCategories(): Promise<Category[]> {
   const payload = await request<unknown>("/api/v1/categories");
   return normaliseCategories(payload);
@@ -139,13 +286,6 @@ export async function getCategories(): Promise<Category[]> {
 
 /**
  * Retrieves approved vocabulary entries for a category.
- *
- * The backend endpoint returns Word records, including their definitions.
- * The frontend uses this data to display the meaning popup when a player
- * clicks a word in the puzzle's word list.
- *
- * @param categoryId - ID of the category used to generate the puzzle.
- * @returns Vocabulary entries with their available definitions.
  */
 export async function getCategoryWords(
   categoryId: number | string,
@@ -180,15 +320,39 @@ export async function getCategoryWords(
 }
 
 /**
- * Requests a dynamically generated puzzle for the selected category
- * and difficulty.
+ * Requests a metered dynamically generated puzzle.
+ *
+ * A device must be registered before puzzle generation.
+ *
+ * Each genuinely new puzzle start receives a new idempotency key.
+ * If the caller retries the same operation, it should pass the
+ * original key through the optional idempotencyKey argument.
+ *
+ * The backend decides whether the play is free or requires tokens.
+ * The frontend never deducts or modifies the wallet itself.
  */
 export async function generatePuzzle(
   categoryId: number | string,
   difficulty: Difficulty,
+  idempotencyKey: string = createIdempotencyKey(),
 ): Promise<Puzzle> {
+  // Ensure that guest registration and device recovery have completed.
+  await registerGuestDevice();
+
+  const deviceToken = getStoredDeviceToken();
+
+  if (!deviceToken) {
+    throw new Error(
+      "Your guest device is not registered. Please refresh and try again.",
+    );
+  }
+
   return request<Puzzle>("/api/v1/puzzles/generate", {
     method: "POST",
+    headers: {
+      "X-Device-Token": deviceToken,
+      "Idempotency-Key": idempotencyKey,
+    },
     body: JSON.stringify({
       category_id: categoryId,
       difficulty,
@@ -199,9 +363,7 @@ export async function generatePuzzle(
 /**
  * Sends the player's selected grid coordinates to the backend.
  *
- * The backend determines whether the selected straight line matches
- * a word in the puzzle. The frontend does not independently decide
- * whether a selection is correct.
+ * Word validation does not consume a puzzle play or token.
  */
 export async function validateSelection(
   puzzleId: number | string,
@@ -209,7 +371,7 @@ export async function validateSelection(
   end: { row: number; col: number },
 ): Promise<ValidationResult> {
   return request<ValidationResult>(
-    `/api/v1/puzzles/${puzzleId}/validate`,
+    `/api/v1/puzzles/${encodeURIComponent(String(puzzleId))}/validate`,
     {
       method: "POST",
       body: JSON.stringify({
@@ -224,9 +386,6 @@ export async function validateSelection(
 
 /**
  * Checks whether the backend health endpoint is responding.
- *
- * This is useful for displaying API connection status without
- * interrupting the game.
  */
 export async function healthCheck(): Promise<boolean> {
   try {

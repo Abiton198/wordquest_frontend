@@ -30,6 +30,8 @@ import {
   getCategories,
   getCategoryWords,
   validateSelection,
+  registerGuestDevice,
+  getDeviceStatus,
 } from "./api";
 
 import type { VocabularyWord } from "./api";
@@ -56,9 +58,6 @@ type Feedback = {
 
 /**
  * Props required by the reusable WordMeaningButton component.
- *
- * Each word-list item receives its own vocabulary entry and
- * callbacks from the main App component.
  */
 interface WordMeaningButtonProps {
   word: string;
@@ -87,11 +86,11 @@ interface WordMeaningModalProps {
    ============================================================ */
 
 /**
- * Fallback categories displayed if the category API is unavailable.
+ * Fallback categories are displayed if the category API cannot
+ * be reached. These are not real database category IDs.
  *
- * These are presentation-only categories. They are not guaranteed
- * to have valid database IDs, so puzzle generation is disabled
- * until the backend successfully supplies real categories.
+ * Puzzle generation is therefore disabled until real categories
+ * are successfully loaded from the backend.
  */
 const fallbackCategories: Category[] = [
   {
@@ -122,10 +121,7 @@ const fallbackCategories: Category[] = [
 ];
 
 /**
- * Difficulty options presented to the player.
- *
- * The grid dimensions correspond to the backend generator's
- * configured easy, medium, and hard puzzle settings.
+ * Difficulty options and their expected grid dimensions.
  */
 const difficulties: {
   id: Difficulty;
@@ -158,18 +154,15 @@ const difficulties: {
    ============================================================ */
 
 /**
- * WordMeaningButton
- *
- * Renders one word in the puzzle's word list.
+ * Displays a word in the puzzle's word list.
  *
  * Features:
- * - Displays the word and its found status.
- * - Shows a small definition preview when hovered.
- * - Opens the full meaning modal when clicked.
- * - Displays a loading message while its meaning is retrieved.
+ * - Shows whether the word has been found.
+ * - Displays a definition preview on hover.
+ * - Opens the complete word meaning when clicked.
+ * - Displays a loading message while vocabulary is retrieved.
  *
- * The component does not make API calls itself. The parent App
- * supplies the vocabulary entry and lookup callbacks.
+ * The parent component supplies the vocabulary and callbacks.
  */
 function WordMeaningButton({
   word,
@@ -183,12 +176,6 @@ function WordMeaningButton({
 }: WordMeaningButtonProps) {
   const [hovered, setHovered] = useState(false);
 
-  /**
-   * Select the best available preview text.
-   *
-   * Definitions are preferred. If no definition exists, the
-   * vocabulary clue is used as a useful alternative.
-   */
   const previewText =
     meaning?.definition ||
     meaning?.clue ||
@@ -228,15 +215,6 @@ function WordMeaningButton({
           )}
         </button>
 
-        {/* 
-          Hover preview.
-
-          This appears above the selected word while the pointer
-          is over the word-list item. It disappears when the pointer
-          leaves the item.
-
-          The preview is separate from the full meaning modal.
-        */}
         {hovered && (
           <div className="word-hover-preview" role="tooltip">
             <strong>{word}</strong>
@@ -262,18 +240,13 @@ function WordMeaningButton({
    ============================================================ */
 
 /**
- * WordMeaningModal
- *
  * Displays the complete meaning of a selected word.
  *
  * Closing methods:
- * - Click the close icon.
- * - Click the backdrop.
- * - Click the Got it button.
- * - Press Escape (handled by the parent App).
- *
- * This component only handles presentation. Vocabulary retrieval
- * and error handling remain in the main App component.
+ * - Close icon.
+ * - Backdrop click.
+ * - Got it button.
+ * - Escape key, handled by the parent component.
  */
 function WordMeaningModal({
   word,
@@ -325,9 +298,7 @@ function WordMeaningModal({
         ) : error ? (
           <p className="meaning-error">{error}</p>
         ) : definition ? (
-          <p className="meaning-definition">
-            {definition}
-          </p>
+          <p className="meaning-definition">{definition}</p>
         ) : clue ? (
           <p className="meaning-definition">{clue}</p>
         ) : (
@@ -361,19 +332,16 @@ function WordMeaningModal({
 
 /**
  * Converts a grid coordinate into a unique string key.
- *
- * This allows the game to identify selected and found cells
- * without repeatedly comparing coordinate objects.
  */
 function keyOf(pos: CellPosition): string {
   return `${pos.row}-${pos.col}`;
 }
 
 /**
- * Calculates every cell between two selected coordinates.
+ * Calculates all cells between two selected coordinates.
  *
- * Valid word-search selections must be horizontal, vertical,
- * or diagonal. Invalid slopes return an empty array.
+ * Only horizontal, vertical and diagonal selections are valid.
+ * Invalid slopes return an empty array.
  */
 function getLine(
   start: CellPosition,
@@ -406,7 +374,8 @@ function getLine(
 }
 
 /**
- * Supports different correctness field names returned by the API.
+ * Supports the different correctness field names that may
+ * be returned by the backend.
  */
 function resultIsCorrect(
   result: Record<string, unknown>,
@@ -442,6 +411,7 @@ export default function App() {
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
 
   const [loading, setLoading] = useState(false);
+
   const [loadingCategories, setLoadingCategories] =
     useState(true);
 
@@ -450,6 +420,28 @@ export default function App() {
   const [apiOnline, setApiOnline] = useState<boolean | null>(
     null,
   );
+
+  /**
+   * Number of free puzzle plays remaining on this device.
+   *
+   * The backend is the authoritative source of this value.
+   * The frontend only displays the returned value.
+   */
+  const [freePlaysRemaining, setFreePlaysRemaining] =
+    useState<number | null>(null);
+
+  /**
+   * Indicates that guest registration or recovery has succeeded.
+   *
+   * Puzzle generation is blocked until this is true.
+   */
+  const [guestReady, setGuestReady] = useState(false);
+
+  /**
+   * Guest registration errors are kept separate from general
+   * puzzle errors so that one request does not overwrite another.
+   */
+  const [guestError, setGuestError] = useState("");
 
   /* ----------------------------------------------------------
      GAME PROGRESS STATE
@@ -475,48 +467,25 @@ export default function App() {
      WORD MEANING STATE
      ---------------------------------------------------------- */
 
-  /**
-   * The word currently displayed in the full meaning modal.
-   */
   const [activeMeaningWord, setActiveMeaningWord] =
     useState<string | null>(null);
 
-  /**
-   * Indicates whether the full meaning modal is waiting for
-   * a vocabulary lookup to finish.
-   */
   const [meaningLoading, setMeaningLoading] = useState(false);
 
-  /**
-   * Error displayed inside the full meaning modal.
-   */
   const [meaningError, setMeaningError] = useState("");
 
-  /**
-   * Indicates that a hover-triggered vocabulary lookup is active.
-   *
-   * This is separate from meaningLoading because hover previews
-   * should not necessarily display the full modal's loading state.
-   */
   const [hoveredMeaningLoading, setHoveredMeaningLoading] =
     useState(false);
 
   /**
-   * Vocabulary cache.
-   *
-   * Each word is stored under its uppercase normalised form.
-   * Once a category's vocabulary has been downloaded, its word
-   * meanings can be displayed without repeatedly calling the API.
+   * Vocabulary entries are cached by uppercase word.
    */
   const [vocabularyCache, setVocabularyCache] = useState<
     Record<string, VocabularyWord>
   >({});
 
   /**
-   * Tracks vocabulary requests currently in progress.
-   *
-   * This prevents multiple simultaneous hover or click events
-   * from downloading the same category vocabulary repeatedly.
+   * Prevents duplicate category vocabulary requests.
    */
   const vocabularyRequestRef = useRef<Promise<void> | null>(
     null,
@@ -531,23 +500,23 @@ export default function App() {
   const pointerId = useRef<number | null>(null);
 
   /* ==========================================================
-     INITIAL DATA LOADING
+     LOAD BACKEND CATEGORIES
      ========================================================== */
 
   /**
-   * Load available categories when the application starts.
+   * Loads categories from the backend.
    *
-   * Successful responses replace the fallback categories with
-   * real database categories.
-   *
-   * If the backend is unavailable, the fallback categories remain
-   * visible, but puzzle generation is disabled.
+   * Successful results replace the fallback categories.
+   * If the API fails, fallback categories remain visible but
+   * puzzle generation stays disabled.
    */
   useEffect(() => {
     let active = true;
 
-    getCategories()
-      .then((items) => {
+    async function loadCategories() {
+      try {
+        const items = await getCategories();
+
         if (!active) return;
 
         if (items.length > 0) {
@@ -556,18 +525,75 @@ export default function App() {
         }
 
         setApiOnline(true);
-      })
-      .catch((err: Error) => {
+        setError("");
+      } catch (err) {
         if (!active) return;
 
         setApiOnline(false);
-        setError(err.message);
-      })
-      .finally(() => {
+
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Could not connect to the category service.",
+        );
+      } finally {
         if (active) {
           setLoadingCategories(false);
         }
-      });
+      }
+    }
+
+    loadCategories();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  /* ==========================================================
+     REGISTER OR RECOVER GUEST DEVICE
+     ========================================================== */
+
+  /**
+   * Registers this browser/device with the backend.
+   *
+   * registerGuestDevice() is responsible for:
+   * - Creating a device when no saved device token exists.
+   * - Recovering an existing device when a token is available.
+   * - Saving a newly issued token in localStorage.
+   *
+   * The backend returns the authoritative free-play allowance.
+   */
+  useEffect(() => {
+    let active = true;
+
+    async function initialiseGuestSession() {
+      try {
+        setGuestError("");
+
+        const session = await registerGuestDevice();
+
+        if (!active) return;
+
+        setFreePlaysRemaining(
+          session.free_plays_remaining,
+        );
+
+        setGuestReady(true);
+      } catch (err) {
+        if (!active) return;
+
+        setGuestReady(false);
+
+        setGuestError(
+          err instanceof Error
+            ? err.message
+            : "Could not register this device.",
+        );
+      }
+    }
+
+    initialiseGuestSession();
 
     return () => {
       active = false;
@@ -579,10 +605,7 @@ export default function App() {
      ========================================================== */
 
   /**
-   * Runs the game timer only while a puzzle is active.
-   *
-   * The interval is cleaned up when the player leaves the game
-   * or when the component no longer has an active puzzle.
+   * Runs the timer only while an active puzzle is displayed.
    */
   useEffect(() => {
     if (screen !== "game" || !puzzle) return;
@@ -599,7 +622,7 @@ export default function App() {
      ========================================================== */
 
   /**
-   * Closes the meaning modal when the player presses Escape.
+   * Closes the word meaning modal when Escape is pressed.
    */
   useEffect(() => {
     if (!activeMeaningWord) return;
@@ -623,7 +646,7 @@ export default function App() {
      ========================================================== */
 
   /**
-   * Contains all cells already used by correctly found words.
+   * All grid cells already used by correctly found words.
    */
   const foundSet = useMemo(
     () => new Set(found.flatMap((item) => item.cells)),
@@ -631,7 +654,7 @@ export default function App() {
   );
 
   /**
-   * Contains the cells currently highlighted during selection.
+   * Cells currently highlighted during pointer selection.
    */
   const previewCells = useMemo(
     () =>
@@ -642,7 +665,7 @@ export default function App() {
   );
 
   /**
-   * Contains the cells highlighted by the most recent feedback.
+   * Cells highlighted by the most recent validation feedback.
    */
   const feedbackCells = useMemo(
     () => new Set(feedback?.cells ?? []),
@@ -650,7 +673,7 @@ export default function App() {
   );
 
   /**
-   * Calculates the percentage of words found.
+   * Puzzle completion percentage.
    */
   const progress = puzzle
     ? Math.round(
@@ -659,26 +682,25 @@ export default function App() {
     : 0;
 
   /**
-   * Indicates whether all puzzle words have been found.
+   * Indicates whether every puzzle word has been found.
    */
   const allFound =
     !!puzzle && found.length >= puzzle.word_list.length;
 
   /**
-   * Finds the category currently selected by the player.
+   * Currently selected category.
    */
   const selectedCategory = categories.find(
     (item) => String(item.id) === String(categoryId),
   );
 
   /**
-   * Uses the actual puzzle dimensions when available.
+   * Actual grid dimension returned by the backend.
    */
   const gridSize = puzzle?.grid?.length ?? 8;
 
   /**
-   * Finds the vocabulary record for the word currently displayed
-   * in the full meaning modal.
+   * Vocabulary record displayed by the meaning modal.
    */
   const activeMeaning = activeMeaningWord
     ? vocabularyCache[activeMeaningWord]
@@ -689,14 +711,10 @@ export default function App() {
      ========================================================== */
 
   /**
-   * Loads category vocabulary into the local cache.
+   * Downloads vocabulary for the selected category.
    *
-   * The backend endpoint returns approved vocabulary assigned
-   * to the selected category.
-   *
-   * A single shared request is used while a download is running.
-   * Once completed, subsequent hover previews and clicks use
-   * the local cache.
+   * Entries are cached by uppercase word to avoid repeated
+   * API requests when the player hovers or clicks a word.
    */
   const loadVocabulary = useCallback(async () => {
     if (vocabularyRequestRef.current) {
@@ -732,8 +750,7 @@ export default function App() {
   }, [categoryId]);
 
   /**
-   * Makes sure a particular word is available in the vocabulary
-   * cache before the player opens its meaning modal.
+   * Ensures that a requested word is present in the cache.
    */
   const ensureWordMeaning = useCallback(
     async (word: string) => {
@@ -751,10 +768,7 @@ export default function App() {
   );
 
   /**
-   * Opens or closes the full word meaning modal.
-   *
-   * The vocabulary lookup is performed only when the selected
-   * word is not already cached.
+   * Opens or closes the complete word meaning modal.
    */
   const handleWordMeaning = useCallback(
     async (word: string) => {
@@ -796,10 +810,7 @@ export default function App() {
   );
 
   /**
-   * Handles a hover-triggered lookup.
-   *
-   * Hover previews use the same vocabulary cache as the full
-   * meaning modal, avoiding duplicate API calls.
+   * Retrieves a word meaning when the player hovers over it.
    */
   const handleWordHover = useCallback(
     async (word: string) => {
@@ -824,12 +835,38 @@ export default function App() {
   );
 
   /**
-   * Closes the meaning modal and clears its temporary error.
+   * Closes the meaning modal and clears its error.
    */
   const closeMeaningPopup = useCallback(() => {
     setActiveMeaningWord(null);
     setMeaningError("");
     setMeaningLoading(false);
+  }, []);
+
+  /* ==========================================================
+     REFRESH DEVICE STATUS
+     ========================================================== */
+
+  /**
+   * Retrieves the latest free-play allowance from the backend.
+   *
+   * This function is deliberately separate from puzzle creation.
+   * A status-refresh failure must never invalidate a puzzle that
+   * the backend has already successfully created.
+   */
+  const refreshDeviceStatus = useCallback(async () => {
+    try {
+      const status = await getDeviceStatus();
+
+      setFreePlaysRemaining(
+        status.free_plays_remaining,
+      );
+    } catch (err) {
+      console.warn(
+        "Could not refresh the device free-play status:",
+        err,
+      );
+    }
   }, []);
 
   /* ==========================================================
@@ -839,16 +876,27 @@ export default function App() {
   /**
    * Starts a new puzzle using the selected category and difficulty.
    *
-   * Existing game progress, selection feedback, modal state,
-   * and vocabulary cache are reset before requesting the puzzle.
+   * The backend handles:
+   * - Device verification.
+   * - Free-play allowance.
+   * - Token credits after free plays are exhausted.
+   * - Idempotency and duplicate request protection.
+   * - Puzzle creation and play history.
    *
-   * Puzzle generation is blocked if the category API has not
-   * successfully loaded real category records.
+   * The frontend does not deduct tokens or decide whether a
+   * player is entitled to start a puzzle.
    */
   const startGame = useCallback(async () => {
     if (apiOnline !== true || !selectedCategory) {
       setError(
         "Please wait for the category service to connect before starting a puzzle.",
+      );
+      return;
+    }
+
+    if (!guestReady) {
+      setError(
+        "Your device registration is still loading. Please try again shortly.",
       );
       return;
     }
@@ -875,6 +923,10 @@ export default function App() {
     vocabularyRequestRef.current = null;
 
     try {
+      /**
+       * generatePuzzle() sends the device credential and
+       * Idempotency-Key required by the backend.
+       */
       const nextPuzzle = await generatePuzzle(
         categoryId,
         difficulty,
@@ -889,9 +941,23 @@ export default function App() {
         );
       }
 
+      /**
+       * Open the puzzle immediately after successful creation.
+       *
+       * Do not make the game dependent on a separate device-status
+       * request because the backend may already have committed
+       * the puzzle and its free-play/token transaction.
+       */
       setPuzzle(nextPuzzle);
       setScreen("game");
       setApiOnline(true);
+
+      /**
+       * Refresh the free-play counter separately.
+       *
+       * Failure here does not interrupt the active puzzle.
+       */
+      void refreshDeviceStatus();
     } catch (err) {
       setError(
         err instanceof Error
@@ -899,15 +965,22 @@ export default function App() {
           : "Could not create a puzzle.",
       );
 
-      setApiOnline(false);
+      /**
+       * Do not set apiOnline to false here.
+       *
+       * Errors such as HTTP 402 (free plays exhausted or no token
+       * credits) do not mean that the API is offline.
+       */
     } finally {
       setLoading(false);
     }
   }, [
     apiOnline,
     selectedCategory,
+    guestReady,
     categoryId,
     difficulty,
+    refreshDeviceStatus,
   ]);
 
   /* ==========================================================
@@ -917,8 +990,7 @@ export default function App() {
   /**
    * Finds the grid coordinate represented by an HTML element.
    *
-   * The grid cells carry data-row and data-col attributes.
-   * This helper extracts those values during pointer dragging.
+   * Grid buttons contain data-row and data-col attributes.
    */
   const cellFromTarget = (
     target: EventTarget | null,
@@ -964,8 +1036,8 @@ export default function App() {
   /**
    * Updates the selection endpoint while the player drags.
    *
-   * elementFromPoint is necessary because pointer capture keeps
-   * pointer events attached to the original starting button.
+   * elementFromPoint is used because pointer capture keeps
+   * subsequent pointer events attached to the starting button.
    */
   const moveSelection = (
     event: React.PointerEvent<HTMLButtonElement>,
@@ -994,10 +1066,12 @@ export default function App() {
      ========================================================== */
 
   /**
-   * Validates a completed grid selection with the backend.
+   * Validates a completed selection with the backend.
    *
    * Correct selections are added to the found-word list.
-   * Incorrect selections receive temporary error highlighting.
+   * Incorrect selections receive temporary red highlighting.
+   *
+   * Validation does not consume a puzzle play or token.
    */
   const finishSelection = async (
     event: React.PointerEvent<HTMLButtonElement>,
@@ -1110,7 +1184,7 @@ export default function App() {
      ========================================================== */
 
   /**
-   * Formats elapsed seconds into MM:SS for the game timer.
+   * Formats elapsed seconds into MM:SS.
    */
   const formatTime = (seconds: number) =>
     `${Math.floor(seconds / 60)
@@ -1287,7 +1361,10 @@ export default function App() {
                       ? "selected"
                       : ""
                     }`}
-                  onClick={() => setCategoryId(String(category.id))}
+                  onClick={() =>
+                    setCategoryId(String(category.id))
+                  }
+                  disabled={loadingCategories}
                 >
                   <span
                     className={`category-icon category-${index % 5}`}
@@ -1357,12 +1434,48 @@ export default function App() {
               ))}
             </div>
 
+            {/* FREE PLAY STATUS */}
+
+            <div className="free-play-status">
+              <div className="free-play-icon">
+                <Flame size={18} />
+              </div>
+
+              <div className="free-play-copy">
+                <strong>Your free puzzle plays</strong>
+
+                {guestReady &&
+                  freePlaysRemaining !== null ? (
+                  <span>
+                    {freePlaysRemaining > 0
+                      ? `${freePlaysRemaining} free ${freePlaysRemaining === 1
+                        ? "play"
+                        : "plays"
+                      } remaining on this device`
+                      : "Your free plays have been used. Sign in to continue."}
+                  </span>
+                ) : guestError ? (
+                  <span className="free-play-error">
+                    Device registration failed. Please refresh the page.
+                  </span>
+                ) : (
+                  <span>
+                    <LoaderCircle
+                      className="spin"
+                      size={13}
+                    />{" "}
+                    Preparing your guest session…
+                  </span>
+                )}
+              </div>
+            </div>
+
             {/* ERROR DISPLAY */}
 
-            {error && (
+            {(error || guestError) && (
               <div className="error-banner">
                 <X size={17} />
-                <span>{error}</span>
+                <span>{error || guestError}</span>
               </div>
             )}
 
@@ -1381,7 +1494,8 @@ export default function App() {
                   loading ||
                   loadingCategories ||
                   apiOnline !== true ||
-                  !selectedCategory
+                  !selectedCategory ||
+                  !guestReady
                 }
               >
                 {loading ? (
@@ -1391,6 +1505,14 @@ export default function App() {
                       size={18}
                     />
                     Creating puzzle…
+                  </>
+                ) : !guestReady ? (
+                  <>
+                    <LoaderCircle
+                      className="spin"
+                      size={18}
+                    />
+                    Preparing session…
                   </>
                 ) : (
                   <>
@@ -1709,7 +1831,7 @@ export default function App() {
               <button
                 className="secondary-button"
                 onClick={startGame}
-                disabled={loading}
+                disabled={loading || !guestReady}
               >
                 <RefreshCw size={15} />
                 New puzzle
@@ -1977,6 +2099,54 @@ export default function App() {
           }
 
           /* -----------------------------------------------
+             FREE PLAY STATUS
+             ----------------------------------------------- */
+
+          .free-play-status {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 25px;
+            padding: 14px 16px;
+            border: 1px solid #e3e8fa;
+            border-radius: 13px;
+            background: #f7f8ff;
+          }
+
+          .free-play-icon {
+            width: 38px;
+            height: 38px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 11px;
+            background: #e9edff;
+            color: #5266e8;
+          }
+
+          .free-play-copy {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            font-size: 13px;
+          }
+
+          .free-play-copy strong {
+            color: #25324b;
+            font-weight: 700;
+          }
+
+          .free-play-copy span {
+            color: #68758d;
+            line-height: 1.5;
+          }
+
+          .free-play-copy .free-play-error {
+            color: #bd3434;
+          }
+
+          /* -----------------------------------------------
              MOBILE RESPONSIVENESS
              ----------------------------------------------- */
 
@@ -1987,10 +2157,14 @@ export default function App() {
 
             /*
              * Touch devices do not have conventional hover.
-             * Users can tap a word to open the full modal.
+             * Tapping a word opens its full meaning modal.
              */
             .word-hover-preview {
               display: none;
+            }
+
+            .free-play-status {
+              align-items: flex-start;
             }
           }
         `}
