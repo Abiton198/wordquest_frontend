@@ -1,0 +1,700 @@
+/* ============================================================
+   WORDQUEST AUTHENTICATION MODAL
+   ============================================================ */
+
+.auth-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    overflow-y: auto;
+    background: rgba(12, 20, 38, 0.72);
+    backdrop-filter: blur(5px);
+}
+
+.auth-modal {
+    position: relative;
+    width: min(100%, 460px);
+    max-height: calc(100vh - 36px);
+    overflow-y: auto;
+    padding: 32px;
+    border: 1px solid #e8eaf3;
+    border-radius: 22px;
+    background: #ffffff;
+    box-shadow: 0 24px 80px rgba(12, 20, 38, 0.25);
+    animation: authModalAppear 180ms ease-out;
+}
+
+@keyframes authModalAppear {
+    from {
+        opacity: 0;
+        transform: translateY(12px) scale(.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.auth-modal-close {
+    position: absolute;
+    top: 15px;
+    right: 17px;
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 10px;
+    background: #f2f3f8;
+    color: #626a7e;
+    font-size: 25px;
+    line-height: 1;
+}
+
+.auth-modal-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 24px;
+    color: #555d77;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.auth-modal-brand-icon {
+    display: grid;
+    width: 34px;
+    height: 34px;
+    place-items: center;
+    border-radius: 11px;
+    background: #6658df;
+    color: #ffffff;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 19px;
+    font-weight: 700;
+}
+
+.auth-modal h2 {
+    margin: 0 0 8px;
+    color: #22243b;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 27px;
+    font-weight: 600;
+    letter-spacing: -1px;
+}
+
+.auth-modal-intro {
+    margin: 0 0 24px;
+    color: #788097;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.auth-google-button,
+.auth-primary-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 46px;
+    padding: 11px 15px;
+    border-radius: 11px;
+    font-size: 13px;
+    font-weight: 700;
+    transition: background .15s ease, transform .15s ease;
+}
+
+.auth-google-button {
+    border: 1px solid #e2e5ed;
+    background: #ffffff;
+    color: #30364a;
+}
+
+.auth-google-button:hover {
+    background: #f8f9fc;
+}
+
+.auth-google-mark {
+    font-size: 19px;
+    font-weight: 700;
+    color: #4285f4;
+}
+
+.auth-primary-button {
+    border: 0;
+    background: #6658df;
+    color: #ffffff;
+}
+
+.auth-primary-button:hover {
+    background: #5548ce;
+}
+
+.auth-primary-button:disabled,
+.auth-google-button:disabled {
+    cursor: not-allowed;
+    opacity: .6;
+}
+
+.auth-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 23px 0;
+    color: #9aa0b1;
+    font-size: 11px;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: #eceef4;
+}
+
+.auth-field-label {
+    display: block;
+    margin: 15px 0 7px;
+    color: #414a62;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.auth-input {
+    width: 100%;
+    min-width: 0;
+    min-height: 45px;
+    padding: 11px 13px;
+    border: 1px solid #dfe3ed;
+    border-radius: 10px;
+    outline: none;
+    background: #ffffff;
+    color: #252b40;
+    font-family: inherit;
+    font-size: 14px;
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.auth-input:focus {
+    border-color: #766be2;
+    box-shadow: 0 0 0 3px rgba(102, 88, 223, .12);
+}
+
+.auth-input:disabled {
+    background: #f5f6fa;
+    color: #777f93;
+}
+
+.auth-otp-input {
+    letter-spacing: 7px;
+    font-size: 20px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.auth-modal .auth-primary-button {
+    margin-top: 13px;
+}
+
+.auth-text-button {
+    display: block;
+    margin: 12px auto 0;
+    padding: 5px;
+    border: 0;
+    background: transparent;
+    color: #6658df;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.auth-text-button:hover {
+    text-decoration: underline;
+}
+
+.auth-recaptcha {
+    display: flex;
+    justify-content: center;
+    margin-top: 15px;
+}
+
+.auth-account-summary {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 14px;
+    border: 1px solid #e9eaf3;
+    border-radius: 13px;
+    background: #fafaff;
+}
+
+.auth-account-avatar {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    place-items: center;
+    border-radius: 50%;
+    background: #e9e7ff;
+    color: #5548ce;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.auth-account-details {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.auth-account-details strong {
+    overflow: hidden;
+    color: #30364a;
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.auth-account-details span {
+    overflow: hidden;
+    color: #858ca0;
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.auth-link-status {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 15px;
+    padding: 12px;
+    border-radius: 10px;
+    background: #f5f6fc;
+    color: #68718a;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.auth-success-text {
+    color: #16845c;
+    font-weight: 700;
+}
+
+.auth-access-section {
+    margin-top: 20px;
+    padding-top: 19px;
+    border-top: 1px solid #eceef4;
+}
+
+.auth-access-heading {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-bottom: 14px;
+}
+
+.auth-access-heading strong {
+    color: #30364a;
+    font-size: 14px;
+}
+
+.auth-access-heading span {
+    color: #858ca0;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.auth-code-row {
+    display: flex;
+    align-items: stretch;
+    gap: 9px;
+}
+
+.auth-code-row .auth-primary-button {
+    width: auto;
+    min-width: 105px;
+    margin: 0;
+}
+
+.auth-error,
+.auth-message {
+    margin-top: 15px;
+    padding: 11px 13px;
+    border-radius: 9px;
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.auth-error {
+    border: 1px solid #f3d1d1;
+    background: #fff5f5;
+    color: #b33434;
+}
+
+.auth-message {
+    border: 1px solid #d6eee4;
+    background: #f2fbf6;
+    color: #187a55;
+}
+
+.auth-modal-footer {
+    margin: 22px 0 0;
+    color: #9298a8;
+    font-size: 10px;
+    line-height: 1.5;
+    text-align: center;
+}
+
+@media (max-width: 480px) {
+    .auth-modal {
+        padding: 25px 20px;
+        border-radius: 17px;
+    }
+
+    .auth-modal h2 {
+        font-size: 24px;
+    }
+
+    .auth-code-row {
+        flex-direction: column;
+    }
+
+    .auth-code-row .auth-primary-button {
+        width: 100%;
+    }
+}
+
+/* Account button in the main WordQuest navigation. */
+.auth-trigger {
+    min-height: 36px;
+    padding: 8px 13px;
+    border: 1px solid #e2e2f1;
+    border-radius: 10px;
+    background: #f7f6ff;
+    color: #5d52ce;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.auth-trigger:hover {
+    background: #eeecff;
+}
+
+
+/* ============================================================
+   CONTINUE TO WORDQUEST BUTTON
+   Displayed after successful Firebase account/device linking.
+   ============================================================ */
+
+.auth-continue-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 48px;
+    margin-top: 18px;
+    padding: 12px 16px;
+    border: 0;
+    border-radius: 11px;
+    background: #16845c;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.auth-continue-button:hover {
+    background: #116d4b;
+    transform: translateY(-1px);
+}
+
+.auth-continue-button:focus-visible {
+    outline: 3px solid rgba(22, 132, 92, 0.25);
+    outline-offset: 3px;
+}
+
+cat>>src/styles.css <<'CSS'
+
+/* ============================================================
+   WORDQUEST ACCOUNT PAGE
+   ============================================================ */
+
+.account-main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 42px 28px 70px;
+}
+
+.account-panel {
+    padding: 30px;
+    border: 1px solid #e9ebf4;
+    border-radius: 20px;
+    background: #ffffff;
+    box-shadow: 0 12px 35px #252b4a0a;
+}
+
+.account-back-button {
+    margin-bottom: 30px;
+}
+
+.account-heading h1 {
+    margin: 12px 0 7px;
+    color: #22243b;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 34px;
+    font-weight: 600;
+    letter-spacing: -1.3px;
+}
+
+.account-heading p {
+    margin: 0;
+    color: #747990;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.account-profile {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-top: 28px;
+    padding: 20px;
+    border: 1px solid #e9eaf5;
+    border-radius: 15px;
+    background: #fafaff;
+}
+
+.account-avatar {
+    width: 52px;
+    height: 52px;
+    flex: 0 0 52px;
+    display: grid;
+    place-items: center;
+    border-radius: 16px;
+    background: #6658df;
+    color: #ffffff;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 22px;
+    font-weight: 600;
+}
+
+.account-profile-details {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.account-profile-details strong {
+    overflow-wrap: anywhere;
+    color: #252943;
+    font-size: 15px;
+}
+
+.account-profile-details span {
+    overflow-wrap: anywhere;
+    color: #777c92;
+    font-size: 13px;
+}
+
+.account-signed-in {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: #21966e;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.account-details-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 18px;
+}
+
+.account-detail-card {
+    padding: 20px;
+    border: 1px solid #e9ebf4;
+    border-radius: 14px;
+    background: #ffffff;
+}
+
+.account-detail-label {
+    display: block;
+    margin-bottom: 10px;
+    color: #8589a0;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+.account-detail-card strong {
+    color: #292c49;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 24px;
+    font-weight: 600;
+}
+
+.account-detail-card p {
+    margin: 7px 0 0;
+    color: #777c92;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.account-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+.account-action-button {
+    min-height: 46px;
+}
+
+.account-signout-button {
+    min-height: 44px;
+    padding: 0 20px;
+    border: 1px solid #f0dede;
+    border-radius: 11px;
+    background: #ffffff;
+    color: #bd4545;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.account-signout-button:hover {
+    background: #fff7f7;
+}
+
+/* ============================================================
+   COMPACT HOME PAGE
+   Keep puzzle selection and the start action easy to reach.
+   ============================================================ */
+
+.hero {
+    min-height: 300px;
+    padding-top: 25px;
+    padding-bottom: 20px;
+    gap: 20px;
+}
+
+.hero h1 {
+    margin-top: 12px;
+    margin-bottom: 12px;
+    font-size: clamp(38px, 4.5vw, 54px);
+}
+
+.hero-description {
+    line-height: 1.65;
+}
+
+.hero-points {
+    margin-top: 16px;
+}
+
+.hero-art {
+    height: 245px;
+}
+
+.setup-panel {
+    padding-top: 25px;
+    padding-bottom: 23px;
+}
+
+.section-heading {
+    margin-bottom: 19px;
+}
+
+.choice-heading {
+    margin-bottom: 12px;
+}
+
+.category-grid {
+    row-gap: 12px;
+}
+
+@media (max-width: 650px) {
+    .hero {
+        min-height: auto;
+        padding-top: 25px;
+        padding-bottom: 8px;
+        gap: 0;
+    }
+
+    .hero h1 {
+        font-size: 42px;
+    }
+
+    .hero-art {
+        height: 190px;
+        transform: scale(.88);
+        transform-origin: center;
+        margin: -4px 0;
+    }
+
+    .account-main {
+        padding: 24px 16px 45px;
+    }
+
+    .account-panel {
+        padding: 22px 17px;
+    }
+
+    .account-profile {
+        flex-wrap: wrap;
+        padding: 15px;
+    }
+
+    .account-signed-in {
+        margin-left: 67px;
+    }
+
+    .account-details-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .account-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .account-actions button {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+@media (max-width: 480px) {
+    .topbar {
+        padding-left: 14px;
+        padding-right: 14px;
+    }
+
+    .topbar-right {
+        gap: 8px;
+    }
+
+    .api-status {
+        display: none;
+    }
+
+    .auth-trigger {
+        max-width: 145px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}

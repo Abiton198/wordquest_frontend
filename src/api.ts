@@ -238,6 +238,79 @@ export async function getDeviceStatus(): Promise<DeviceStatus> {
 }
 
 /**
+ * Links the existing guest device to the currently authenticated
+ * Firebase account.
+ *
+ * The Firebase ID token proves the player's identity.
+ * The existing X-Device-Token identifies the guest device.
+ *
+ * IMPORTANT:
+ * - We do not create a new device here.
+ * - We do not replace the saved device token.
+ * - The backend can therefore preserve the device's free-play history.
+ */
+export async function linkGuestDevice(
+  firebaseIdToken: string,
+): Promise<unknown> {
+  const deviceToken = getStoredDeviceToken();
+
+  if (!deviceToken) {
+    throw new Error(
+      "This device has no registered guest session. Please refresh and try again.",
+    );
+  }
+
+  if (!firebaseIdToken) {
+    throw new Error(
+      "Firebase authentication is required to link this device.",
+    );
+  }
+
+  return request<unknown>("/api/v1/players/link", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${firebaseIdToken}`,
+      "X-Device-Token": deviceToken,
+    },
+  });
+}
+
+/**
+ * Activates an access code on this device.
+ *
+ * The backend validates the code and creates or updates the
+ * device's access grant. The device token is attached automatically
+ * by the shared request() function.
+ *
+ * The frontend must only call this after Firebase sign-in and
+ * successful guest-device linking.
+ */
+export async function activateAccessCode(
+  code: string,
+): Promise<unknown> {
+  const deviceToken = getStoredDeviceToken();
+
+  if (!deviceToken) {
+    throw new Error(
+      "Register this device before activating an access code.",
+    );
+  }
+
+  const normalisedCode = code.trim();
+
+  if (!/^\\d{6}$/.test(normalisedCode)) {
+    throw new Error("Please enter a valid 6-digit access code.");
+  }
+
+  return request<unknown>("/api/v1/access-codes/activate", {
+    method: "POST",
+    body: JSON.stringify({
+      code: normalisedCode,
+    }),
+  });
+}
+
+/**
  * Converts the category response into the frontend Category format.
  *
  * Supports a direct array or common paginated response formats.
@@ -335,9 +408,15 @@ export async function generatePuzzle(
   categoryId: number | string,
   difficulty: Difficulty,
   idempotencyKey: string = createIdempotencyKey(),
+  firebaseIdToken?: string,
 ): Promise<Puzzle> {
-  // Ensure that guest registration and device recovery have completed.
-  await registerGuestDevice();
+  // Register only when this browser has no saved device credential.
+  // An existing credential may already be linked to a Firebase account.
+  // Re-registering it as a guest is unnecessary and could interfere
+  // with the account-linking flow.
+  if (!getStoredDeviceToken()) {
+    await registerGuestDevice();
+  }
 
   const deviceToken = getStoredDeviceToken();
 
@@ -347,12 +426,20 @@ export async function generatePuzzle(
     );
   }
 
+  // Device identity tracks free plays; Firebase identity authorizes
+  // wallet-funded plays after the device has been linked to the account.
+  const headers: Record<string, string> = {
+    "X-Device-Token": deviceToken,
+    "Idempotency-Key": idempotencyKey,
+  };
+
+  if (firebaseIdToken) {
+    headers.Authorization = `Bearer ${firebaseIdToken}`;
+  }
+
   return request<Puzzle>("/api/v1/puzzles/generate", {
     method: "POST",
-    headers: {
-      "X-Device-Token": deviceToken,
-      "Idempotency-Key": idempotencyKey,
-    },
+    headers,
     body: JSON.stringify({
       category_id: categoryId,
       difficulty,

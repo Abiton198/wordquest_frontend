@@ -36,6 +36,16 @@ import {
 
 import type { VocabularyWord } from "./api";
 
+import {
+  onAuthStateChanged,
+  signOut,
+  type User,
+} from "firebase/auth";
+
+import { auth } from "./firebase";
+
+import AuthModal from "./AuthModal";
+
 import type {
   Category,
   CellPosition,
@@ -48,7 +58,7 @@ import type {
    TYPES AND INTERFACES
    ============================================================ */
 
-type Screen = "home" | "game";
+type Screen = "home" | "game" | "account";
 
 type Feedback = {
   kind: "success" | "error";
@@ -248,6 +258,7 @@ function WordMeaningButton({
  * - Got it button.
  * - Escape key, handled by the parent component.
  */
+
 function WordMeaningModal({
   word,
   meaning,
@@ -310,7 +321,8 @@ function WordMeaningModal({
 
         {definition && clue && (
           <div className="meaning-clue">
-            <strong>Clue:</strong> {clue}
+            <span className="meaning-clue-label">Clue</span>
+            <span>{clue}</span>
           </div>
         )}
 
@@ -325,6 +337,7 @@ function WordMeaningModal({
     </div>
   );
 }
+
 
 /* ============================================================
    GAME HELPER FUNCTIONS
@@ -398,8 +411,19 @@ export default function App() {
 
   const [screen, setScreen] = useState<Screen>("home");
 
+  // Tracks the signed-in Firebase player across all application screens.
+  const [currentUser, setCurrentUser] = useState<User | null>(
+    auth.currentUser,
+  );
+
+  // Set from the backend so Firebase sign-in is not mistaken for device linking.
+  const [deviceLinked, setDeviceLinked] = useState<boolean | null>(null);
+
   const [categories, setCategories] =
     useState<Category[]>(fallbackCategories);
+
+  // Keep the landing page focused until the player expands the topic list.
+  const [showAllCategories, setShowAllCategories] = useState(false);
 
   const [categoryId, setCategoryId] = useState<string>(
     String(fallbackCategories[0].id),
@@ -442,6 +466,20 @@ export default function App() {
    * puzzle errors so that one request does not overwrite another.
    */
   const [guestError, setGuestError] = useState("");
+
+  /**
+   * Controls the Firebase sign-in and access-code modal.
+   */
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+
+  // Keep the navigation profile up to date when Firebase auth changes.
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setCurrentUser(user);
+    });
+
+    return unsubscribe;
+  }, []);
 
   /* ----------------------------------------------------------
      GAME PROGRESS STATE
@@ -695,6 +733,23 @@ export default function App() {
   );
 
   /**
+   * Display three categories initially. If the player selects a category
+   * outside the first three, keep that selected category visible when
+   * the category list is collapsed again.
+   */
+  const visibleCategories: Category[] =
+    showAllCategories || categories.length <= 3
+      ? categories
+      : categories.slice(0, 3).some(
+          (item) => String(item.id) === String(categoryId),
+        )
+        ? categories.slice(0, 3)
+        : [
+            ...categories.slice(0, 2),
+            ...(selectedCategory ? [selectedCategory] : []),
+          ];
+
+  /**
    * Actual grid dimension returned by the backend.
    */
   const gridSize = puzzle?.grid?.length ?? 8;
@@ -861,6 +916,7 @@ export default function App() {
       setFreePlaysRemaining(
         status.free_plays_remaining,
       );
+      setDeviceLinked(status.linked_to_account);
     } catch (err) {
       console.warn(
         "Could not refresh the device free-play status:",
@@ -901,6 +957,15 @@ export default function App() {
       return;
     }
 
+    // A signed-in player must use the device linked to their account.
+    if (currentUser && deviceLinked !== true) {
+      setError(
+        "Your account is signed in, but this device is not connected yet. Please connect it to continue.",
+      );
+      setAuthModalOpen(true);
+      return;
+    }
+
     setLoading(true);
     setError("");
 
@@ -924,12 +989,18 @@ export default function App() {
 
     try {
       /**
-       * generatePuzzle() sends the device credential and
-       * Idempotency-Key required by the backend.
+       * Keep device metering and idempotency protection. When signed
+       * in, also send a fresh Firebase ID token for wallet authorization.
        */
+      const firebaseIdToken = currentUser
+        ? await currentUser.getIdToken()
+        : undefined;
+
       const nextPuzzle = await generatePuzzle(
         categoryId,
         difficulty,
+        undefined,
+        firebaseIdToken,
       );
 
       if (
@@ -980,6 +1051,8 @@ export default function App() {
     guestReady,
     categoryId,
     difficulty,
+    currentUser,
+    deviceLinked,
     refreshDeviceStatus,
   ]);
 
@@ -1225,10 +1298,10 @@ export default function App() {
         <div className="topbar-right">
           <span
             className={`api-status ${apiOnline === true
-                ? "online"
-                : apiOnline === false
-                  ? "offline"
-                  : ""
+              ? "online"
+              : apiOnline === false
+                ? "offline"
+                : ""
               }`}
           >
             <span className="status-dot" />
@@ -1239,6 +1312,28 @@ export default function App() {
                 ? "API offline"
                 : "Connecting"}
           </span>
+
+          <button
+            className="auth-trigger"
+            type="button"
+            onClick={() => {
+              if (currentUser) {
+                // Signed-in players can open their personal account screen.
+                setScreen("account");
+                setError("");
+              } else {
+                // Guests continue to use the existing sign-in modal.
+                setAuthModalOpen(true);
+              }
+            }}
+          >
+            {currentUser
+              ? currentUser.displayName ||
+                currentUser.email ||
+                currentUser.phoneNumber ||
+                "My account"
+              : "Account / Sign in"}
+          </button>
 
           <button
             className="icon-button"
@@ -1354,12 +1449,12 @@ export default function App() {
             </div>
 
             <div className="category-grid">
-              {categories.map((category, index) => (
+              {visibleCategories.map((category, index) => (
                 <button
                   key={String(category.id)}
                   className={`category-card ${String(categoryId) === String(category.id)
-                      ? "selected"
-                      : ""
+                    ? "selected"
+                    : ""
                     }`}
                   onClick={() =>
                     setCategoryId(String(category.id))
@@ -1396,6 +1491,24 @@ export default function App() {
                 </div>
               )}
             </div>
+
+            {categories.length > 3 && (
+              <button
+                className="category-expand-button"
+                type="button"
+                aria-expanded={showAllCategories}
+                onClick={() =>
+                  setShowAllCategories((current) => !current)
+                }
+              >
+                {showAllCategories
+                  ? "Show fewer categories"
+                  : `View all ${categories.length} categories`}
+                <span aria-hidden="true">
+                  {showAllCategories ? "−" : "+"}
+                </span>
+              </button>
+            )}
 
             {/* DIFFICULTY SELECTION */}
 
@@ -1446,14 +1559,65 @@ export default function App() {
 
                 {guestReady &&
                   freePlaysRemaining !== null ? (
-                  <span>
-                    {freePlaysRemaining > 0
-                      ? `${freePlaysRemaining} free ${freePlaysRemaining === 1
-                        ? "play"
-                        : "plays"
-                      } remaining on this device`
-                      : "Your free plays have been used. Sign in to continue."}
-                  </span>
+                  <>
+                    <span>
+                      {freePlaysRemaining > 0
+                        ? `${freePlaysRemaining} free ${freePlaysRemaining === 1
+                          ? "play"
+                          : "plays"
+                        } remaining on this device`
+                        : "Your free plays have been used."}
+                    </span>
+
+                    {freePlaysRemaining === 0 && (
+                      currentUser ? (
+                        deviceLinked === true ? (
+                          <>
+                            <span>
+                              Your account is connected. You can redeem an access
+                              code to add puzzle plays. Token purchases are not
+                              available yet.
+                            </span>
+                            <button
+                              className="free-play-auth-button"
+                              type="button"
+                              onClick={() => setAuthModalOpen(true)}
+                            >
+                              Redeem access code
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <span>
+                              You are signed in, but this device still needs to
+                              be connected to your account.
+                            </span>
+                            <button
+                              className="free-play-auth-button"
+                              type="button"
+                              onClick={() => setAuthModalOpen(true)}
+                            >
+                              Connect this device
+                            </button>
+                          </>
+                        )
+                      ) : (
+                        <>
+                          <span>
+                            Sign in is required before using purchased puzzle
+                            tokens or redeeming an access code.
+                          </span>
+                          <button
+                            className="free-play-auth-button"
+                            type="button"
+                            onClick={() => setAuthModalOpen(true)}
+                          >
+                            Sign in / Register to continue
+                          </button>
+                        </>
+                      )
+                    )}
+                  </>
                 ) : guestError ? (
                   <span className="free-play-error">
                     Device registration failed. Please refresh the page.
@@ -1520,6 +1684,151 @@ export default function App() {
                     <ArrowRight size={18} />
                   </>
                 )}
+              </button>
+            </div>
+          </section>
+
+          <footer className="footer">
+            <span>© 2026 WordQuest</span>
+            <span>Made for curious minds, everywhere.</span>
+          </footer>
+        </main>
+      ) : screen === "account" ? (
+        /* ====================================================
+           PERSONAL ACCOUNT SCREEN
+           ==================================================== */
+
+        <main className="account-main">
+          <section className="account-panel">
+            <button
+              className="back-button"
+              type="button"
+              onClick={() => {
+                setScreen("home");
+                setError("");
+              }}
+            >
+              <ArrowLeft size={17} />
+              Back to WordQuest
+            </button>
+
+            <div className="account-heading">
+              <span className="account-icon">
+                <Compass size={27} />
+              </span>
+
+              <div>
+                <p className="account-eyebrow">YOUR WORDQUEST ACCOUNT</p>
+                <h1>Welcome back!</h1>
+                <p>Manage your account and puzzle access.</p>
+              </div>
+            </div>
+
+            <div className="account-details">
+              <h2>Account details</h2>
+
+              <div className="account-detail-row">
+                <span>Name</span>
+                <strong>
+                  {currentUser?.displayName || "WordQuest player"}
+                </strong>
+              </div>
+
+              <div className="account-detail-row">
+                <span>Email</span>
+                <strong>
+                  {currentUser?.email || "Not provided"}
+                </strong>
+              </div>
+
+              <div className="account-detail-row">
+                <span>Phone</span>
+                <strong>
+                  {currentUser?.phoneNumber || "Not provided"}
+                </strong>
+              </div>
+
+              <div className="account-detail-row">
+                <span>Account status</span>
+                <strong className="account-status-active">
+                  Signed in
+                </strong>
+              </div>
+            </div>
+
+            <div className="account-details">
+              <h2>Device and puzzle access</h2>
+
+              <div className="account-detail-row">
+                <span>Device connection</span>
+                <strong>
+                  {deviceLinked === true
+                    ? "Successfully linked"
+                    : deviceLinked === false
+                      ? "Not linked"
+                      : "Checking connection..."}
+                </strong>
+              </div>
+
+              <div className="account-detail-row">
+                <span>Free puzzles remaining</span>
+                <strong>
+                  {freePlaysRemaining === null
+                    ? "Checking..."
+                    : freePlaysRemaining}
+                </strong>
+              </div>
+
+              <button
+                className="account-action-button"
+                type="button"
+                onClick={() => setAuthModalOpen(true)}
+              >
+                Have an access code? Redeem or manage it
+                <ArrowRight size={17} />
+              </button>
+            </div>
+
+            {error && (
+              <div className="account-error" role="alert">
+                {error}
+              </div>
+            )}
+
+            <div className="account-actions">
+              <button
+                className="account-play-button"
+                type="button"
+                onClick={() => {
+                  setScreen("home");
+                  setError("");
+                }}
+              >
+                Continue playing
+                <ArrowRight size={17} />
+              </button>
+
+              <button
+                className="account-signout-button"
+                type="button"
+                onClick={() => {
+                  // Sign out of Firebase only. Preserve the guest device
+                  // token and its existing free-play history.
+                  void signOut(auth)
+                    .then(() => {
+                      setScreen("home");
+                      setError("");
+                    })
+                    .catch((err: unknown) => {
+                      setError(
+                        err instanceof Error
+                          ? err.message
+                          : "Could not sign out. Please try again.",
+                      );
+                    });
+                }}
+              >
+                Sign out
               </button>
             </div>
           </section>
@@ -1844,6 +2153,24 @@ export default function App() {
             <span>Keep exploring. Keep learning.</span>
           </footer>
         </main>
+      )}
+
+      {/* ======================================================
+          ACCOUNT AND ACCESS-CODE MODAL
+          ====================================================== */}
+
+      {authModalOpen && (
+        <AuthModal
+          onClose={() => setAuthModalOpen(false)}
+          onLinked={() => {
+            void refreshDeviceStatus();
+          }}
+          onContinue={() => {
+            // Close the account modal and return the player to WordQuest home.
+            setAuthModalOpen(false);
+            setScreen("home");
+          }}
+        />
       )}
 
       {/* ======================================================
