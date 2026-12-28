@@ -46,6 +46,7 @@ import {
 import { auth } from "./firebase";
 
 import AuthModal from "./AuthModal";
+import TokenPurchasePanel from "./TokenPurchasePanel";
 
 import type {
   Category,
@@ -1683,9 +1684,9 @@ export default function App() {
                         deviceLinked === true ? (
                           <>
                             <span>
-                              Your account is connected. You can redeem an access
-                              code to add puzzle plays. Token purchases are not
-                              available yet.
+                              Your account is connected. You can redeem an
+                              access code or purchase puzzle tokens from your
+                              account wallet.
                             </span>
                             <button
                               className="free-play-auth-button"
@@ -1982,6 +1983,14 @@ export default function App() {
                 </p>
               )}
             </div>
+
+            {/* TOKEN PURCHASE PANEL
+                Uses the existing Firebase account and device-linking flow. */}
+            <TokenPurchasePanel
+              user={currentUser}
+              deviceLinked={deviceLinked}
+              onSignIn={() => setAuthModalOpen(true)}
+            />
 
             {error && (
               <div className="account-error" role="alert">

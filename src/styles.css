@@ -1693,3 +1693,265 @@ button:disabled {
     padding: 14px;
   }
 }
+
+/* ============================================================
+   TOKEN PURCHASE PANEL
+   ============================================================ */
+
+.token-purchase-panel {
+  padding: 22px 0;
+  border-top: 1px solid #e8edf3;
+}
+
+.token-purchase-heading {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-bottom: 20px;
+}
+
+.token-purchase-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
+  border-radius: 14px;
+  background: #e9e2ff;
+  color: #765bd1;
+}
+
+.token-purchase-heading h3 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.token-purchase-heading p {
+  margin: 5px 0 0;
+  color: #778198;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.token-purchase-mode {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  padding: 5px;
+  margin-bottom: 18px;
+  border: 1px solid #e5defe;
+  border-radius: 12px;
+  background: #f8f6ff;
+}
+
+.token-purchase-mode button {
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #716b8b;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.token-purchase-mode button.active {
+  background: #ffffff;
+  color: #4835a4;
+  box-shadow: 0 1px 5px rgba(35, 25, 75, 0.10);
+}
+
+.token-purchase-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.token-purchase-field > span {
+  color: #475569;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.token-purchase-field input {
+  width: 100%;
+  min-height: 47px;
+  padding: 11px 13px;
+  border: 1px solid #dce5f1;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1e293b;
+  font: inherit;
+  font-size: 15px;
+  box-sizing: border-box;
+}
+
+.token-purchase-field input:focus {
+  outline: 3px solid rgba(93, 82, 206, 0.14);
+  border-color: #8b7be0;
+}
+
+.token-purchase-field small {
+  color: #778198;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.token-purchase-money-input {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 47px;
+  padding-left: 13px;
+  border: 1px solid #dce5f1;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #64748b;
+  font-weight: 700;
+}
+
+.token-purchase-money-input input {
+  border: 0;
+  min-height: 43px;
+}
+
+.token-purchase-money-input input:focus {
+  outline: none;
+}
+
+.token-purchase-loading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 0;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.token-quote {
+  padding: 17px;
+  margin: 15px 0;
+  border: 1px solid #e5defe;
+  border-radius: 13px;
+  background: #faf9ff;
+}
+
+.token-quote h4 {
+  margin: 0 0 10px;
+  color: #334155;
+  font-size: 14px;
+}
+
+.token-quote-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.token-quote-row strong {
+  color: #334155;
+  text-align: right;
+}
+
+.token-quote-row .token-bonus {
+  color: #16834b;
+}
+
+.token-quote-total {
+  border-top: 1px solid #e5defe;
+  margin-top: 4px;
+  padding-top: 13px;
+}
+
+.token-quote-total strong {
+  color: #4835a4;
+  font-size: 16px;
+}
+
+.token-quote-price {
+  border-top: 1px solid #e5defe;
+  margin-top: 5px;
+  padding-top: 14px;
+}
+
+.token-quote-price strong {
+  color: #4835a4;
+  font-size: 20px;
+}
+
+.token-purchase-note {
+  color: #778198;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.token-purchase-error {
+  padding: 11px 13px;
+  margin: 12px 0;
+  border-radius: 9px;
+  background: #fff0f0;
+  color: #a32e2e;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.token-purchase-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 49px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 11px;
+  background: #3269bd;
+  color: #ffffff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.token-purchase-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.token-purchase-security {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 13px;
+  color: #778198;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.token-purchase-security svg {
+  flex: 0 0 auto;
+  color: #16834b;
+}
+
+.token-purchase-loading .spin,
+.token-purchase-primary .spin {
+  animation: wallet-spin 1s linear infinite;
+}
+
+@media (max-width: 600px) {
+  .token-purchase-mode button {
+    font-size: 11px;
+  }
+
+  .token-quote {
+    padding: 14px;
+  }
+}

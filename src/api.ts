@@ -57,6 +57,71 @@ export interface WalletRead {
   currency: string;
 }
 
+
+/**
+ * A request for a token-price calculation.
+ *
+ * Exactly one field must be supplied:
+ * - tokens: the number of paid tokens requested.
+ * - amount_cents: the maximum spending budget in cents.
+ *
+ * The backend calculates the final price and any bonus tokens.
+ */
+export interface TokenQuoteRequest {
+  tokens?: number;
+  amount_cents?: number;
+}
+
+/**
+ * Complete price calculation returned by the backend.
+ *
+ * Monetary amounts are expressed in cents. The frontend displays
+ * them as rand, but must not independently calculate the purchase.
+ */
+export interface TokenQuoteRead {
+  tokens: number;
+  bonus_tokens: number;
+  total_tokens: number;
+  puzzles: number;
+  currency: string;
+  base_price_cents: number;
+  bonus_percent: number;
+  discount_percent: number;
+  discount_cents: number;
+  total_price_cents: number;
+  savings_cents: number;
+  price_per_token_cents: number;
+  price_per_puzzle_cents: number;
+}
+
+/**
+ * Instructions for submitting a purchase to PayFast.
+ *
+ * The fields are signed by the backend. The frontend must submit
+ * them unchanged in an HTML POST form.
+ */
+export interface CheckoutResponse {
+  purchase_id: string;
+  checkout_url: string;
+  fields: Record<string, string>;
+}
+
+/**
+ * Payment status belonging to the authenticated player.
+ *
+ * A browser return from PayFast is not proof of payment. The
+ * backend status endpoint is the source of truth.
+ */
+export interface PurchaseStatusRead {
+  purchase_id: string;
+  status: string;
+  tokens: number;
+  amount_cents: number;
+  currency: string;
+  created_at: string;
+  paid_at: string | null;
+}
+
 /**
  * Base URL for the deployed or local WordQuest API.
  */
@@ -273,6 +338,82 @@ export async function getWallet(
       Authorization: `Bearer ${firebaseIdToken}`,
     },
   });
+}
+
+
+/**
+ * Requests an authoritative token quote from WordQuest.
+ *
+ * Supply either a token quantity or a rand budget, not both.
+ * The backend determines the price, bonus and puzzle equivalent.
+ */
+export async function getTokenQuote(
+  firebaseIdToken: string,
+  payload: TokenQuoteRequest,
+): Promise<TokenQuoteRead> {
+  if (!firebaseIdToken) {
+    throw new Error("Sign in before requesting a token quote.");
+  }
+
+  return request<TokenQuoteRead>("/api/v1/wallet/quote", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${firebaseIdToken}`,
+    },
+    body: JSON.stringify(payload),
+  });
+}
+
+/**
+ * Creates a pending purchase and returns the signed PayFast fields.
+ *
+ * The backend saves the purchase before returning checkout details.
+ * The browser must submit the returned fields unchanged using POST.
+ */
+export async function createTokenPurchase(
+  firebaseIdToken: string,
+  payload: TokenQuoteRequest,
+): Promise<CheckoutResponse> {
+  if (!firebaseIdToken) {
+    throw new Error("Sign in before purchasing tokens.");
+  }
+
+  return request<CheckoutResponse>("/api/v1/payments/purchases", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${firebaseIdToken}`,
+    },
+    body: JSON.stringify(payload),
+  });
+}
+
+/**
+ * Retrieves the status of a purchase owned by the signed-in player.
+ *
+ * A successful browser redirect is not enough to mark a purchase
+ * as paid. Always use this endpoint to confirm payment status.
+ */
+export async function getPurchaseStatus(
+  firebaseIdToken: string,
+  purchaseId: string,
+): Promise<PurchaseStatusRead> {
+  if (!firebaseIdToken) {
+    throw new Error("Sign in to check your purchase status.");
+  }
+
+  if (!purchaseId.trim()) {
+    throw new Error("A purchase reference is required.");
+  }
+
+  return request<PurchaseStatusRead>(
+    `/api/v1/payments/purchases/${encodeURIComponent(purchaseId)}`,
+    {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${firebaseIdToken}`,
+      },
+    },
+  );
 }
 
 /**
