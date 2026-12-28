@@ -32,9 +32,10 @@ import {
   validateSelection,
   registerGuestDevice,
   getDeviceStatus,
+  getWallet,
 } from "./api";
 
-import type { VocabularyWord } from "./api";
+import type { VocabularyWord, WalletRead } from "./api";
 
 import {
   onAuthStateChanged,
@@ -418,6 +419,14 @@ export default function App() {
 
   // Set from the backend so Firebase sign-in is not mistaken for device linking.
   const [deviceLinked, setDeviceLinked] = useState<boolean | null>(null);
+
+  // The backend remains the authoritative source for the player's wallet.
+  const [wallet, setWallet] = useState<WalletRead | null>(null);
+  const [walletLoading, setWalletLoading] = useState(false);
+  const [walletError, setWalletError] = useState("");
+
+  // Prevent repeated completion refreshes for the same puzzle.
+  const walletCompletionRefreshRef = useRef<string | null>(null);
 
   const [categories, setCategories] =
     useState<Category[]>(fallbackCategories);
@@ -926,6 +935,82 @@ export default function App() {
   }, []);
 
   /* ==========================================================
+     REFRESH TOKEN WALLET
+     ========================================================== */
+
+  /**
+   * Retrieves the latest wallet balance from the backend.
+   *
+   * Only authenticated players with a linked device can view
+   * their account wallet. No balance is changed by this request.
+   */
+  const refreshWallet = useCallback(async () => {
+    if (!currentUser || deviceLinked !== true) {
+      setWallet(null);
+      setWalletError("");
+      setWalletLoading(false);
+      return;
+    }
+
+    setWalletLoading(true);
+    setWalletError("");
+
+    try {
+      const firebaseIdToken = await currentUser.getIdToken();
+      const latestWallet = await getWallet(firebaseIdToken);
+
+      setWallet(latestWallet);
+    } catch (err) {
+      console.warn("Could not refresh the token wallet:", err);
+
+      setWalletError(
+        err instanceof Error
+          ? err.message
+          : "Wallet is temporarily unavailable.",
+      );
+    } finally {
+      setWalletLoading(false);
+    }
+  }, [currentUser, deviceLinked]);
+
+  // Load the wallet when the account is signed in and the device is linked.
+  useEffect(() => {
+    if (currentUser && deviceLinked === true) {
+      void refreshWallet();
+    } else {
+      setWallet(null);
+      setWalletError("");
+      setWalletLoading(false);
+    }
+  }, [currentUser, deviceLinked, refreshWallet]);
+
+  /**
+   * Refresh the displayed wallet once when a puzzle is completed.
+   *
+   * Puzzle usage is charged by the backend when the puzzle starts.
+   * This completion refresh only reads the latest balance.
+   */
+  useEffect(() => {
+    if (
+      !allFound ||
+      !puzzle ||
+      !currentUser ||
+      deviceLinked !== true
+    ) {
+      return;
+    }
+
+    const completedPuzzleId = String(puzzle.id);
+
+    if (walletCompletionRefreshRef.current === completedPuzzleId) {
+      return;
+    }
+
+    walletCompletionRefreshRef.current = completedPuzzleId;
+    void refreshWallet();
+  }, [allFound, puzzle, currentUser, deviceLinked, refreshWallet]);
+
+  /* ==========================================================
      START AND RESTART PUZZLE
      ========================================================== */
 
@@ -1029,6 +1114,11 @@ export default function App() {
        * Failure here does not interrupt the active puzzle.
        */
       void refreshDeviceStatus();
+
+      // Read the latest wallet after puzzle-start metering has completed.
+      if (currentUser) {
+        void refreshWallet();
+      }
     } catch (err) {
       setError(
         err instanceof Error
@@ -1054,6 +1144,7 @@ export default function App() {
     currentUser,
     deviceLinked,
     refreshDeviceStatus,
+    refreshWallet,
   ]);
 
   /* ==========================================================
@@ -1312,6 +1403,24 @@ export default function App() {
                 ? "API offline"
                 : "Connecting"}
           </span>
+
+          {currentUser && deviceLinked === true && (
+            <button
+              className="wallet-chip"
+              type="button"
+              title="Open your token wallet"
+              onClick={() => setScreen("account")}
+            >
+              <span className="wallet-chip-icon">◆</span>
+              <span>
+                {walletLoading && !wallet
+                  ? "..."
+                  : wallet
+                    ? `${wallet.balance} tokens`
+                    : "Wallet"}
+              </span>
+            </button>
+          )}
 
           <button
             className="auth-trigger"
@@ -1789,6 +1898,91 @@ export default function App() {
               </button>
             </div>
 
+            <div className="account-details wallet-details">
+              <h2>My token wallet</h2>
+
+              {deviceLinked === true ? (
+                <>
+                  <div className="wallet-balance-row">
+                    <div>
+                      <span className="wallet-label">Available tokens</span>
+                      <strong className="wallet-main-balance">
+                        {walletLoading && !wallet
+                          ? "Loading..."
+                          : wallet
+                            ? wallet.balance
+                            : "—"}
+                      </strong>
+                    </div>
+
+                    <span className="wallet-token-symbol">◆</span>
+                  </div>
+
+                  <div className="account-detail-row">
+                    <span>Remaining puzzle credits</span>
+                    <strong>
+                      {wallet
+                        ? wallet.puzzle_credits_remaining
+                        : "—"}
+                    </strong>
+                  </div>
+
+                  <div className="account-detail-row">
+                    <span>Total available puzzle plays</span>
+                    <strong>
+                      {wallet
+                        ? wallet.puzzle_equivalent
+                        : "—"}
+                    </strong>
+                  </div>
+
+                  <div className="account-detail-row">
+                    <span>Puzzles per token</span>
+                    <strong>
+                      {wallet
+                        ? wallet.puzzles_per_token
+                        : "—"}
+                    </strong>
+                  </div>
+
+                  {walletError && (
+                    <div className="wallet-error" role="alert">
+                      {walletError}
+                    </div>
+                  )}
+
+                  <button
+                    className="account-action-button wallet-refresh-button"
+                    type="button"
+                    onClick={() => void refreshWallet()}
+                    disabled={walletLoading}
+                  >
+                    <span>
+                      {walletLoading
+                        ? "Refreshing wallet..."
+                        : walletError
+                          ? "Retry wallet connection"
+                          : "Refresh wallet balance"}
+                    </span>
+                    <RefreshCw
+                      size={16}
+                      className={walletLoading ? "spin" : ""}
+                    />
+                  </button>
+
+                  <p className="wallet-note">
+                    Your wallet is updated securely from WordQuest.
+                    Puzzle usage is charged when a puzzle starts.
+                  </p>
+                </>
+              ) : (
+                <p className="wallet-note">
+                  Connect this device to your WordQuest account to
+                  access your token wallet.
+                </p>
+              )}
+            </div>
+
             {error && (
               <div className="account-error" role="alert">
                 {error}
@@ -1871,9 +2065,27 @@ export default function App() {
               </span>
             </div>
 
-            <div className="timer">
-              <Clock3 size={16} />
-              {formatTime(elapsed)}
+            <div className="game-toolbar-right">
+              {currentUser && deviceLinked === true && (
+                <button
+                  className="game-wallet"
+                  type="button"
+                  title="View your token wallet"
+                  onClick={() => setScreen("account")}
+                >
+                  <span>◆</span>
+                  {walletLoading && !wallet
+                    ? "..."
+                    : wallet
+                      ? `${wallet.balance} tokens`
+                      : "Wallet"}
+                </button>
+              )}
+
+              <div className="timer">
+                <Clock3 size={16} />
+                {formatTime(elapsed)}
+              </div>
             </div>
           </div>
 

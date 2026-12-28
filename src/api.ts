@@ -43,6 +43,21 @@ export interface DeviceStatus {
 }
 
 /**
+ * Authenticated player's token wallet.
+ *
+ * The backend is the source of truth for all wallet balances.
+ * puzzle_equivalent includes both whole tokens and allocated
+ * puzzle credits that have not yet been used.
+ */
+export interface WalletRead {
+  balance: number;
+  puzzle_credits_remaining: number;
+  puzzles_per_token: number;
+  puzzle_equivalent: number;
+  currency: string;
+}
+
+/**
  * Base URL for the deployed or local WordQuest API.
  */
 const API_BASE = (
@@ -235,6 +250,29 @@ export async function getDeviceStatus(): Promise<DeviceStatus> {
   }
 
   return request<DeviceStatus>("/api/v1/players/device");
+}
+
+/**
+ * Retrieves the signed-in player's authoritative token wallet.
+ *
+ * Firebase authenticates the account. The shared request helper
+ * also attaches the registered device credential when available.
+ *
+ * This function only reads the wallet; it never deducts or adds tokens.
+ */
+export async function getWallet(
+  firebaseIdToken: string,
+): Promise<WalletRead> {
+  if (!firebaseIdToken) {
+    throw new Error("Sign in to view your token wallet.");
+  }
+
+  return request<WalletRead>("/api/v1/wallet", {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${firebaseIdToken}`,
+    },
+  });
 }
 
 /**

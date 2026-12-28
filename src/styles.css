@@ -1535,3 +1535,161 @@ button:disabled {
     width: 100%;
   }
 }
+
+
+/* ============================================================
+   WORDQUEST TOKEN WALLET
+   ============================================================ */
+
+/* Compact balance indicator in the main navigation. */
+.wallet-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border: 1px solid #e5defe;
+  border-radius: 999px;
+  background: #f5f2ff;
+  color: #5c48bd;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.wallet-chip-icon {
+  color: #8a6be0;
+}
+
+/* Keep the game wallet and timer together. */
+.game-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.game-wallet {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 11px;
+  border: 1px solid #e5defe;
+  border-radius: 9px;
+  background: #f5f2ff;
+  color: #5c48bd;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* Main account wallet card. */
+.wallet-details {
+  border-bottom: 1px solid #e8edf3;
+}
+
+.wallet-balance-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px;
+  margin-bottom: 12px;
+  border: 1px solid #e5defe;
+  border-radius: 14px;
+  background: #f8f6ff;
+}
+
+.wallet-balance-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.wallet-label {
+  color: #716b8b;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.wallet-main-balance {
+  color: #4835a4;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+
+.wallet-token-symbol {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #e9e2ff;
+  color: #765bd1;
+  font-size: 21px;
+}
+
+.wallet-note {
+  margin: 13px 0 0;
+  color: #778198;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.wallet-error {
+  margin-top: 12px;
+  padding: 11px 13px;
+  border-radius: 9px;
+  background: #fff0f0;
+  color: #a32e2e;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.wallet-refresh-button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.wallet-refresh-button .spin {
+  animation: wallet-spin 1s linear infinite;
+}
+
+@keyframes wallet-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 600px) {
+  .topbar-right {
+    gap: 8px;
+  }
+
+  .wallet-chip {
+    padding: 8px 9px;
+    font-size: 11px;
+  }
+
+  .game-toolbar {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .game-toolbar-right {
+    gap: 7px;
+  }
+
+  .game-wallet {
+    padding: 8px 9px;
+    font-size: 11px;
+  }
+
+  .wallet-balance-row {
+    padding: 14px;
+  }
+}
