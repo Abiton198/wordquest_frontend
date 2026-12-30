@@ -1659,12 +1659,14 @@ export default function App() {
 
             {/* FREE PLAY STATUS */}
 
+                        {/* FREE PLAY AND PURCHASED TOKEN STATUS */}
             <div className="free-play-status">
               <div className="free-play-icon">
                 <Flame size={18} />
               </div>
 
               <div className="free-play-copy">
+                {/* Free plays are tracked independently by the backend. */}
                 <strong>Your free puzzle plays</strong>
 
                 {guestReady &&
@@ -1672,36 +1674,71 @@ export default function App() {
                   <>
                     <span>
                       {freePlaysRemaining > 0
-                        ? `${freePlaysRemaining} free ${freePlaysRemaining === 1
-                          ? "play"
-                          : "plays"
-                        } remaining on this device`
+                        ? `${freePlaysRemaining} free ${
+                            freePlaysRemaining === 1 ? "play" : "plays"
+                          } remaining on this device`
                         : "Your free plays have been used."}
                     </span>
 
+                    {/* Show the authenticated player's actual wallet balance. */}
+                    {currentUser && deviceLinked === true && (
+                      <div className="free-play-wallet">
+                        <strong>Your purchased puzzle tokens</strong>
+
+                        {wallet ? (
+                          <>
+                            <span>
+                              {wallet.balance}{" "}
+                              {wallet.balance === 1 ? "token" : "tokens"}{" "}
+                              available · {wallet.puzzle_equivalent} additional{" "}
+                              {wallet.puzzle_equivalent === 1
+                                ? "puzzle play"
+                                : "puzzle plays"}
+                            </span>
+                          </>
+                        ) : (
+                          <span>
+                            {walletLoading
+                              ? "Loading your wallet balance…"
+                              : "Your wallet balance is currently unavailable. Open your account to check it."}
+                          </span>
+                        )}
+
+                        <div className="free-play-wallet-actions">
+                          <button
+                            className="free-play-auth-button"
+                            type="button"
+                            onClick={() => setScreen("account")}
+                          >
+                            Top up tokens
+                          </button>
+
+                          <button
+                            className="free-play-auth-button"
+                            type="button"
+                            onClick={() => setAuthModalOpen(true)}
+                          >
+                            Redeem access code
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Explain the next step when free plays are exhausted. */}
                     {freePlaysRemaining === 0 && (
                       currentUser ? (
                         deviceLinked === true ? (
-                          <>
-                            <span>
-                              Your account is connected. You can redeem an
-                              access code or purchase puzzle tokens from your
-                              account wallet.
-                            </span>
-                            <button
-                              className="free-play-auth-button"
-                              type="button"
-                              onClick={() => setAuthModalOpen(true)}
-                            >
-                              Redeem access code
-                            </button>
-                          </>
+                          <span>
+                            Your account is connected. Use your wallet or
+                            redeem an access code to continue playing.
+                          </span>
                         ) : (
                           <>
                             <span>
                               You are signed in, but this device still needs to
                               be connected to your account.
                             </span>
+
                             <button
                               className="free-play-auth-button"
                               type="button"
@@ -1717,6 +1754,7 @@ export default function App() {
                             Sign in is required before using purchased puzzle
                             tokens or redeeming an access code.
                           </span>
+
                           <button
                             className="free-play-auth-button"
                             type="button"
@@ -1734,10 +1772,7 @@ export default function App() {
                   </span>
                 ) : (
                   <span>
-                    <LoaderCircle
-                      className="spin"
-                      size={13}
-                    />{" "}
+                    <LoaderCircle className="spin" size={13} />{" "}
                     Preparing your guest session…
                   </span>
                 )}
