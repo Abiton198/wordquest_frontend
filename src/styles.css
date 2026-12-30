@@ -2151,3 +2151,75 @@ button:disabled {
         font-size: 10px;
     }
 }
+
+/* ============================================================
+   SAVED PUZZLE RESUME PANEL
+   ============================================================ */
+
+.resume-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin: 28px 0;
+  padding: 24px 28px;
+  border: 1px solid var(--border, #dce5df);
+  border-radius: 18px;
+  background: var(--surface, #ffffff);
+  box-shadow: 0 8px 24px rgba(24, 55, 39, 0.06);
+}
+
+.resume-panel-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.resume-panel h2 {
+  margin: 7px 0;
+}
+
+.resume-panel p {
+  margin: 0 0 12px;
+}
+
+.resume-panel small {
+  display: block;
+  margin-top: 9px;
+  opacity: 0.75;
+}
+
+.resume-progress-track {
+  width: 100%;
+  max-width: 420px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e8eee9;
+}
+
+.resume-progress-track > div {
+  height: 100%;
+  border-radius: inherit;
+  background: #269b69;
+  transition: width 180ms ease;
+}
+
+.progress-check-message {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 18px 0;
+  opacity: 0.8;
+}
+
+@media (max-width: 640px) {
+  .resume-panel {
+    align-items: stretch;
+    flex-direction: column;
+    padding: 20px;
+  }
+
+  .resume-panel > button {
+    width: 100%;
+  }
+}

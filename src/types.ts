@@ -63,6 +63,30 @@ export interface Puzzle {
  * The current backend uses `correct`, not `is_correct`.
  * The additional optional properties allow backward compatibility.
  */
+/**
+ * Exact grid position of a word already discovered by the player.
+ */
+export interface FoundPuzzleWord {
+  id: string;
+  word: string;
+  start_row: number;
+  start_col: number;
+  end_row: number;
+  end_col: number;
+  direction: string;
+}
+
+/**
+ * Saved puzzle and progress returned when resuming an unfinished game.
+ */
+export interface PuzzleProgress {
+  puzzle: Puzzle;
+  found_words: FoundPuzzleWord[];
+  words_found: number;
+  total_words: number;
+  completed: boolean;
+}
+
 export interface ValidationResult {
   correct?: boolean;
   is_correct?: boolean;

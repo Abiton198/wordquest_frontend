@@ -29,6 +29,7 @@ import {
   generatePuzzle,
   getCategories,
   getCategoryWords,
+  getActivePuzzleProgress,
   validateSelection,
   registerGuestDevice,
   getDeviceStatus,
@@ -54,6 +55,7 @@ import type {
   Difficulty,
   FoundWord,
   Puzzle,
+  PuzzleProgress,
 } from "./types";
 
 /* ============================================================
@@ -472,6 +474,23 @@ export default function App() {
   const [guestReady, setGuestReady] = useState(false);
 
   /**
+   * The unfinished puzzle returned by the backend for this device.
+   * It remains set while the player is away from the game screen.
+   */
+  const [activeProgress, setActiveProgress] =
+    useState<PuzzleProgress | null>(null);
+
+  /**
+   * New puzzle creation remains blocked until the backend confirms
+   * whether this device already has an unfinished puzzle.
+   */
+  const [progressCheckComplete, setProgressCheckComplete] =
+    useState(false);
+
+  const [progressCheckError, setProgressCheckError] =
+    useState("");
+
+  /**
    * Guest registration errors are kept separate from general
    * puzzle errors so that one request does not overwrite another.
    */
@@ -647,6 +666,53 @@ export default function App() {
       active = false;
     };
   }, []);
+
+  /* ==========================================================
+     RESTORE UNFINISHED PUZZLE PROGRESS
+     ========================================================== */
+
+  /**
+   * Check for an unfinished puzzle only after the device token
+   * has been registered or recovered successfully.
+   *
+   * This is a read-only request. It never creates a puzzle or
+   * deducts free plays, tokens, wallet credits or access-code credits.
+   *
+   * If the lookup fails, new puzzle creation remains blocked.
+   */
+  useEffect(() => {
+    if (!guestReady) return;
+
+    let active = true;
+
+    async function restoreActiveProgress() {
+      setProgressCheckComplete(false);
+      setProgressCheckError("");
+
+      try {
+        const savedProgress = await getActivePuzzleProgress();
+
+        if (!active) return;
+
+        setActiveProgress(savedProgress);
+        setProgressCheckComplete(true);
+      } catch (err) {
+        if (!active) return;
+
+        setProgressCheckError(
+          err instanceof Error
+            ? err.message
+            : "Could not check for an unfinished puzzle.",
+        );
+      }
+    }
+
+    void restoreActiveProgress();
+
+    return () => {
+      active = false;
+    };
+  }, [guestReady]);
 
   /* ==========================================================
      GAME TIMER
@@ -1029,6 +1095,21 @@ export default function App() {
    * player is entitled to start a puzzle.
    */
   const startGame = useCallback(async () => {
+    if (!progressCheckComplete) {
+      setError(
+        progressCheckError ||
+          "Please wait while we check for an unfinished puzzle.",
+      );
+      return;
+    }
+
+    if (activeProgress && !activeProgress.completed) {
+      setError(
+        "Finish your unfinished puzzle first. Choose Continue puzzle to resume it.",
+      );
+      return;
+    }
+
     if (apiOnline !== true || !selectedCategory) {
       setError(
         "Please wait for the category service to connect before starting a puzzle.",
@@ -1106,6 +1187,13 @@ export default function App() {
        * the puzzle and its free-play/token transaction.
        */
       setPuzzle(nextPuzzle);
+      setActiveProgress({
+        puzzle: nextPuzzle,
+        found_words: [],
+        words_found: 0,
+        total_words: nextPuzzle.word_list.length,
+        completed: false,
+      });
       setScreen("game");
       setApiOnline(true);
 
@@ -1140,6 +1228,9 @@ export default function App() {
     apiOnline,
     selectedCategory,
     guestReady,
+    activeProgress,
+    progressCheckComplete,
+    progressCheckError,
     categoryId,
     difficulty,
     currentUser,
@@ -1147,6 +1238,71 @@ export default function App() {
     refreshDeviceStatus,
     refreshWallet,
   ]);
+
+  /* ==========================================================
+     RESUME AN UNFINISHED PUZZLE
+     ========================================================== */
+
+  /**
+   * Reloads the latest saved puzzle progress from the backend.
+   *
+   * The returned word coordinates are converted into the same
+   * cell-key format used by the normal game highlighting logic.
+   * This request never creates or charges for a puzzle.
+   */
+  const resumeGame = useCallback(async () => {
+    setLoading(true);
+    setError("");
+
+    try {
+      const savedProgress = await getActivePuzzleProgress();
+
+      if (!savedProgress || savedProgress.completed) {
+        setActiveProgress(null);
+        setError(
+          "There is no unfinished puzzle to resume. You can start a new quest.",
+        );
+        return;
+      }
+
+      const restoredWords: FoundWord[] =
+        savedProgress.found_words.map((item) => ({
+          word: item.word.trim().toUpperCase(),
+          cells: getLine(
+            { row: item.start_row, col: item.start_col },
+            { row: item.end_row, col: item.end_col },
+          ).map(keyOf),
+        }));
+
+      setPuzzle(savedProgress.puzzle);
+      setFound(restoredWords);
+      setActiveProgress(savedProgress);
+
+      setFeedback(null);
+      setElapsed(0);
+      setSelectionStart(null);
+      setSelectionEnd(null);
+      setDragging(false);
+      pointerId.current = null;
+
+      setActiveMeaningWord(null);
+      setMeaningError("");
+      setMeaningLoading(false);
+      setHoveredMeaningLoading(false);
+      setVocabularyCache({});
+      vocabularyRequestRef.current = null;
+
+      setScreen("game");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Could not resume your saved puzzle.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   /* ==========================================================
      GRID POINTER HELPERS
@@ -1306,6 +1462,38 @@ export default function App() {
             },
           ]);
         }
+
+        /**
+         * The backend has already saved this discovery.
+         * Use its counts to update the local resume indicator.
+         * Duplicate selections never increase the count twice.
+         */
+        setActiveProgress((current) => {
+          if (!current) return current;
+
+          const wordsFound =
+            typeof result.words_found === "number"
+              ? result.words_found
+              : current.words_found + (alreadyFound ? 0 : 1);
+
+          const totalWords =
+            typeof result.total_words === "number"
+              ? result.total_words
+              : current.total_words;
+
+          if (
+            result.status === "completed" ||
+            wordsFound >= totalWords
+          ) {
+            return null;
+          }
+
+          return {
+            ...current,
+            words_found: wordsFound,
+            total_words: totalWords,
+          };
+        });
 
         setFeedback({
           kind: "success",
@@ -1528,6 +1716,107 @@ export default function App() {
               </div>
             </div>
           </section>
+
+          {/* RESUME SAVED PUZZLE */}
+
+          {activeProgress && !activeProgress.completed && (
+            <section className="resume-panel">
+              <div className="resume-panel-copy">
+                <span className="step-label">YOUR QUEST IS WAITING</span>
+                <h2>Continue your unfinished puzzle</h2>
+                <p>
+                  {activeProgress.puzzle.title || "Your saved word search"}
+                  {" · "}
+                  {activeProgress.words_found} of{" "}
+                  {activeProgress.total_words} words found
+                </p>
+                <div className="resume-progress-track">
+                  <div
+                    style={{
+                      width: `${
+                        activeProgress.total_words > 0
+                          ? Math.min(
+                              100,
+                              (activeProgress.words_found /
+                                activeProgress.total_words) * 100,
+                            )
+                          : 0
+                      }%`,
+                    }}
+                  />
+                </div>
+                <small>
+                  Complete this puzzle before starting another one.
+                  Your progress is saved automatically.
+                </small>
+              </div>
+
+              <button
+                className="primary-button"
+                type="button"
+                onClick={resumeGame}
+                disabled={loading || !progressCheckComplete}
+              >
+                {loading ? (
+                  <>
+                    <LoaderCircle className="spin" size={18} />
+                    Loading puzzle…
+                  </>
+                ) : (
+                  <>
+                    Continue puzzle
+                    <ArrowRight size={18} />
+                  </>
+                )}
+              </button>
+            </section>
+          )}
+
+          {guestReady && !progressCheckComplete && (
+            <div className="progress-check-message">
+              <LoaderCircle className="spin" size={16} />
+              Checking for an unfinished puzzle…
+            </div>
+          )}
+
+          {progressCheckError && (
+            <div className="error-banner">
+              <X size={17} />
+              <span>
+                Could not check saved progress: {progressCheckError}
+                {" "}Starting a new puzzle is disabled until this check succeeds.
+              </span>
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={loading}
+                onClick={async () => {
+                  setLoading(true);
+                  setProgressCheckComplete(false);
+                  setProgressCheckError("");
+
+                  try {
+                    // This is a read-only lookup. It never creates a puzzle
+                    // or deducts free plays, tokens or access-code credits.
+                    const savedProgress = await getActivePuzzleProgress();
+                    setActiveProgress(savedProgress);
+                    setProgressCheckComplete(true);
+                  } catch (err) {
+                    setProgressCheckError(
+                      err instanceof Error
+                        ? err.message
+                        : "Could not check for an unfinished puzzle.",
+                    );
+                  } finally {
+                    setLoading(false);
+                  }
+                }}
+              >
+                <RefreshCw size={15} />
+                Retry check
+              </button>
+            </div>
+          )}
 
           {/* PUZZLE SETUP */}
 
@@ -1800,7 +2089,10 @@ export default function App() {
                   loadingCategories ||
                   apiOnline !== true ||
                   !selectedCategory ||
-                  !guestReady
+                  !guestReady ||
+                  !progressCheckComplete ||
+                  !!activeProgress ||
+                  !!progressCheckError
                 }
               >
                 {loading ? (
@@ -1819,6 +2111,10 @@ export default function App() {
                     />
                     Preparing session…
                   </>
+                ) : activeProgress ? (
+                  "Complete your current puzzle first"
+                ) : !progressCheckComplete ? (
+                  "Checking saved progress…"
                 ) : (
                   <>
                     Start my quest
@@ -2392,10 +2688,20 @@ export default function App() {
               <button
                 className="secondary-button"
                 onClick={startGame}
-                disabled={loading || !guestReady}
+                disabled={
+                  loading ||
+                  !guestReady ||
+                  !allFound ||
+                  !!activeProgress
+                }
+                title={
+                  !allFound
+                    ? "Complete this puzzle before starting another."
+                    : "Start a new puzzle"
+                }
               >
                 <RefreshCw size={15} />
-                New puzzle
+                {allFound ? "New puzzle" : "Complete puzzle to unlock"}
               </button>
             </aside>
           </div>

@@ -3,6 +3,7 @@ import type {
   Category,
   Difficulty,
   Puzzle,
+  PuzzleProgress,
   ValidationResult,
 } from "./types";
 
@@ -631,6 +632,34 @@ export async function generatePuzzle(
  *
  * Word validation does not consume a puzzle play or token.
  */
+/**
+ * Retrieves the unfinished puzzle belonging to this browser device.
+ *
+ * Returns null when there is no unfinished puzzle.
+ *
+ * This is a read-only request: it does not generate a puzzle or
+ * deduct free plays, tokens, wallet credits or access-code credits.
+ */
+export async function getActivePuzzleProgress(): Promise<PuzzleProgress | null> {
+  return request<PuzzleProgress | null>(
+    "/api/v1/puzzles/progress/active",
+  );
+}
+
+/**
+ * Retrieves a previously started puzzle's saved progress.
+ *
+ * The device token is attached automatically by the shared request
+ * helper. This request never starts or charges for another puzzle.
+ */
+export async function getPuzzleProgress(
+  puzzleId: number | string,
+): Promise<PuzzleProgress> {
+  return request<PuzzleProgress>(
+    `/api/v1/puzzles/${encodeURIComponent(String(puzzleId))}/progress`,
+  );
+}
+
 export async function validateSelection(
   puzzleId: number | string,
   start: { row: number; col: number },
