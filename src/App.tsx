@@ -1398,11 +1398,7 @@ export default function App() {
           >
             <span className="status-dot" />
 
-            {apiOnline === true
-              ? "API connected"
-              : apiOnline === false
-                ? "API offline"
-                : "Connecting"}
+           
           </span>
 
           {currentUser && deviceLinked === true && (

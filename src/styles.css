@@ -1955,3 +1955,199 @@ button:disabled {
     padding: 14px;
   }
 }
+
+/* ==========================================================
+   FLOATING START BUTTON
+   Keeps the main action accessible while scrolling.
+   The original button and startGame behaviour are preserved.
+   ========================================================== */
+
+.home-main {
+    /* Reserve space so the floating button never hides page content. */
+    padding-bottom: 110px;
+}
+
+.start-row {
+    position: fixed;
+    right: max(24px, env(safe-area-inset-right));
+    bottom: max(22px, env(safe-area-inset-bottom));
+    z-index: 1000;
+
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+
+    width: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    /* Only the actual button should receive clicks. */
+    pointer-events: none;
+}
+
+.start-hint {
+    display: none;
+}
+
+.primary-button {
+    pointer-events: auto;
+    width: auto;
+    min-width: 190px;
+    min-height: 52px;
+    justify-content: center;
+    padding: 14px 22px;
+    border-radius: 14px;
+    font-size: 14px;
+    box-shadow: 0 8px 28px rgba(45, 35, 130, 0.28);
+}
+
+/* Mobile positioning and touch-friendly sizing. */
+@media (max-width: 650px) {
+    .home-main {
+        padding-bottom: 100px;
+    }
+
+    .start-row {
+        right: max(16px, env(safe-area-inset-right));
+        bottom: max(16px, env(safe-area-inset-bottom));
+    }
+
+    .primary-button {
+        min-width: 175px;
+        min-height: 54px;
+        width: auto;
+        padding: 15px 20px;
+        font-size: 14px;
+    }
+}
+
+/* Very narrow screens. */
+@media (max-width: 380px) {
+    .primary-button {
+        min-width: 160px;
+        min-height: 52px;
+    }
+}
+
+/* ==========================================================
+   WORDQUEST — COMPACT MOBILE NAVIGATION
+   Keeps the logo, wallet and account accessible without
+   allowing the navigation to create horizontal scrolling.
+   ========================================================== */
+
+@media (max-width: 650px) {
+    .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 1100;
+        height: 58px;
+        width: 100%;
+        padding: 0 10px;
+        gap: 6px;
+        overflow: hidden;
+    }
+
+    .brand {
+        flex: 0 1 auto;
+        min-width: 0;
+        gap: 6px;
+        font-size: 19px;
+        letter-spacing: -0.8px;
+        white-space: nowrap;
+    }
+
+    .brand-mark {
+        flex: 0 0 30px;
+        width: 30px;
+        height: 30px;
+        border-radius: 9px;
+    }
+
+    .brand-mark svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    .topbar-right {
+        flex: 0 0 auto;
+        min-width: 0;
+        gap: 6px;
+        margin-left: auto;
+    }
+
+    /* Keep the API indicator as a small status dot. */
+    .api-status {
+        flex: 0 0 7px;
+        width: 7px;
+        margin-right: 1px;
+    }
+
+    .status-dot {
+        width: 7px;
+        height: 7px;
+    }
+
+    /* Compact token balance, still easy to tap. */
+    .wallet-chip {
+        min-height: 34px;
+        padding: 7px 9px;
+        gap: 5px;
+        font-size: 11px;
+        border-radius: 10px;
+    }
+
+    /* Keep long usernames from pushing the header wider. */
+    .auth-trigger {
+        display: block;
+        flex: 0 1 auto;
+        min-width: 0;
+        max-width: 105px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        padding: 8px 9px;
+        border: 1px solid #eceef5;
+        border-radius: 10px;
+        background: #fff;
+        color: #4d5065;
+        font-size: 11px;
+        font-weight: 600;
+    }
+
+    /* The help explanation is available elsewhere;
+       hide this extra icon to keep the header uncluttered. */
+    .topbar .icon-button {
+        display: none;
+    }
+}
+
+/* Extra protection for narrow phones. */
+@media (max-width: 380px) {
+    .topbar {
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+
+    .brand {
+        font-size: 17px;
+        gap: 5px;
+    }
+
+    .brand-mark {
+        flex-basis: 28px;
+        width: 28px;
+        height: 28px;
+    }
+
+    .wallet-chip {
+        padding: 7px;
+        font-size: 10px;
+    }
+
+    .auth-trigger {
+        max-width: 78px;
+        padding: 7px;
+        font-size: 10px;
+    }
+}
