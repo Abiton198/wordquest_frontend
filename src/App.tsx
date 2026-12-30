@@ -1968,7 +1968,7 @@ export default function App() {
                     {/* Show the authenticated player's actual wallet balance. */}
                     {currentUser && deviceLinked === true && (
                       <div className="free-play-wallet">
-                        <strong>Your purchased puzzle tokens</strong>
+                        <strong>Your purchased puzzle tokens </strong>
 
                         {wallet ? (
                           <>
