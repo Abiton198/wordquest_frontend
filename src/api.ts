@@ -60,6 +60,51 @@ export interface WalletRead {
 
 
 /**
+ * Returned immediately after voucher creation.
+ * The plaintext code is only returned once.
+ */
+export interface VoucherCreatedRead {
+  id: string;
+  mode: "token_voucher";
+  label: string | null;
+  voucher_tokens: number;
+  is_active: boolean;
+  expires_at: string | null;
+  created_at: string;
+  code: string;
+}
+
+/** Voucher history item belonging to the signed-in account. */
+export interface VoucherRead {
+  id: string;
+  label: string | null;
+  voucher_tokens: number;
+  is_active: boolean;
+  expires_at: string | null;
+  revoked_at: string | null;
+  created_at: string;
+  redeemed_at: string | null;
+  redeemed_by_display_name: string | null;
+  status: "active" | "redeemed" | "revoked" | "expired";
+}
+
+/** Result returned after a successful voucher redemption. */
+export interface VoucherRedeemRead {
+  success: boolean;
+  message: string;
+  tokens_transferred: number;
+  owner_display_name: string | null;
+}
+
+/** Response returned by an access-code management action. */
+export interface AccessCodeActionRead {
+  success: boolean;
+  message: string;
+  refunded_credits: number;
+}
+
+
+/**
  * A request for a token-price calculation.
  *
  * Exactly one field must be supplied:
@@ -488,6 +533,100 @@ export async function activateAccessCode(
       code: normalisedCode,
     }),
   });
+}
+
+/**
+ * Creates a single-use token voucher.
+ *
+ * Creating a voucher does not debit or reserve the owner's wallet.
+ * Tokens transfer only when another account successfully redeems it.
+ */
+export async function createTokenVoucher(
+  firebaseIdToken: string,
+  payload: {
+    tokens: number;
+    label?: string;
+    expires_at?: string | null;
+  },
+): Promise<VoucherCreatedRead> {
+  if (!firebaseIdToken) {
+    throw new Error("Sign in before creating a token voucher.");
+  }
+
+  if (
+    !Number.isInteger(payload.tokens) ||
+    payload.tokens < 1 ||
+    payload.tokens > 100000
+  ) {
+    throw new Error("Enter a whole number of tokens between 1 and 100,000.");
+  }
+
+  return request<VoucherCreatedRead>("/api/v1/access-codes/vouchers", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${firebaseIdToken}` },
+    body: JSON.stringify(payload),
+  });
+}
+
+/** Lists token vouchers created by the signed-in account. */
+export async function getTokenVouchers(
+  firebaseIdToken: string,
+): Promise<VoucherRead[]> {
+  if (!firebaseIdToken) {
+    throw new Error("Sign in to view your token vouchers.");
+  }
+
+  return request<VoucherRead[]>("/api/v1/access-codes/vouchers", {
+    method: "GET",
+    headers: { Authorization: `Bearer ${firebaseIdToken}` },
+  });
+}
+
+/** Redeems a voucher into the signed-in account's wallet. */
+export async function redeemTokenVoucher(
+  firebaseIdToken: string,
+  code: string,
+): Promise<VoucherRedeemRead> {
+  if (!firebaseIdToken) {
+    throw new Error("Sign in before redeeming a token voucher.");
+  }
+
+  const normalisedCode = code.trim();
+
+  if (!/^\d{6}$/.test(normalisedCode)) {
+    throw new Error("Please enter a valid 6-digit voucher code.");
+  }
+
+  return request<VoucherRedeemRead>(
+    "/api/v1/access-codes/vouchers/redeem",
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${firebaseIdToken}` },
+      body: JSON.stringify({ code: normalisedCode }),
+    },
+  );
+}
+
+/** Revokes an unused voucher owned by the signed-in account. */
+export async function revokeTokenVoucher(
+  firebaseIdToken: string,
+  voucherId: string,
+): Promise<AccessCodeActionRead> {
+  if (!firebaseIdToken) {
+    throw new Error("Sign in to manage your token vouchers.");
+  }
+
+  if (!voucherId.trim()) {
+    throw new Error("A voucher reference is required.");
+  }
+
+  return request<AccessCodeActionRead>(
+    `/api/v1/access-codes/${encodeURIComponent(voucherId)}/revoke`,
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${firebaseIdToken}` },
+    },
+  );
 }
 
 /**

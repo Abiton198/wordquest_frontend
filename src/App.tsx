@@ -48,6 +48,7 @@ import { auth } from "./firebase";
 
 import AuthModal from "./AuthModal";
 import TokenPurchasePanel from "./TokenPurchasePanel";
+import TokenVoucherPanel from "./TokenVoucherPanel";
 
 import type {
   Category,
@@ -2317,6 +2318,12 @@ export default function App() {
               user={currentUser}
               deviceLinked={deviceLinked}
               onSignIn={() => setAuthModalOpen(true)}
+            />
+
+            <TokenVoucherPanel
+              user={currentUser}
+              onSignIn={() => setAuthModalOpen(true)}
+              onWalletRefresh={refreshWallet}
             />
 
             {error && (

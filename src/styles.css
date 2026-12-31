@@ -2223,3 +2223,320 @@ button:disabled {
     width: 100%;
   }
 }
+
+
+/* ============================================================
+   TOKEN VOUCHER MANAGEMENT PANEL
+   ============================================================ */
+
+.token-voucher-panel {
+  width: 100%;
+  margin-top: 22px;
+  padding: 22px;
+  border: 1px solid var(--border-color, rgba(120, 120, 120, 0.2));
+  border-radius: 16px;
+  background: var(--card-background, rgba(255, 255, 255, 0.04));
+  box-sizing: border-box;
+}
+
+.token-voucher-heading {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-bottom: 18px;
+}
+
+.token-voucher-heading-icon {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: rgba(99, 102, 241, 0.12);
+  color: var(--primary-color, #6366f1);
+}
+
+.token-voucher-heading h3 {
+  margin: 0 0 4px;
+  font-size: 1.08rem;
+}
+
+.token-voucher-heading p,
+.token-voucher-description {
+  margin: 0;
+  color: var(--muted-text, #888);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.token-voucher-section {
+  margin-top: 20px;
+  padding-top: 19px;
+  border-top: 1px solid var(--border-color, rgba(120, 120, 120, 0.18));
+}
+
+.token-voucher-section h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 9px;
+  font-size: 0.98rem;
+}
+
+.token-voucher-form {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 14px;
+}
+
+.token-voucher-label {
+  margin-top: 4px;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.token-voucher-form .token-purchase-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 5px;
+}
+
+.token-voucher-gate-message {
+  margin: 12px 0 16px;
+  color: var(--muted-text, #888);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.token-voucher-message {
+  padding: 11px 13px;
+  margin: 12px 0;
+  border-radius: 9px;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.token-voucher-error {
+  color: #b42318;
+  background: rgba(220, 38, 38, 0.09);
+  border: 1px solid rgba(220, 38, 38, 0.2);
+}
+
+.token-voucher-success {
+  color: #16803c;
+  background: rgba(22, 163, 74, 0.09);
+  border: 1px solid rgba(22, 163, 74, 0.2);
+}
+
+.token-voucher-created {
+  margin-top: 15px;
+  padding: 15px;
+  border: 1px solid rgba(22, 163, 74, 0.3);
+  border-radius: 12px;
+  background: rgba(22, 163, 74, 0.06);
+}
+
+.token-voucher-created-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #16803c;
+  font-weight: 700;
+}
+
+.token-voucher-created p {
+  margin: 9px 0;
+  font-size: 0.87rem;
+  line-height: 1.5;
+}
+
+.token-voucher-code-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 0 8px;
+  padding: 12px;
+  border-radius: 9px;
+  background: var(--input-background, rgba(120, 120, 120, 0.1));
+}
+
+.token-voucher-code {
+  font-size: 1.65rem;
+  letter-spacing: 0.2em;
+  font-variant-numeric: tabular-nums;
+}
+
+.token-voucher-copy-button,
+.token-voucher-refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 8px 11px;
+  border: 1px solid var(--border-color, rgba(120, 120, 120, 0.25));
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.84rem;
+}
+
+.token-voucher-created small {
+  color: var(--muted-text, #888);
+}
+
+.token-voucher-code-input {
+  text-align: center;
+  font-size: 1.25rem !important;
+  font-weight: 700;
+  letter-spacing: 0.35em;
+  font-variant-numeric: tabular-nums;
+}
+
+.token-voucher-history-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.token-voucher-history-heading h4 {
+  margin-bottom: 7px;
+}
+
+.token-voucher-refresh {
+  flex: 0 0 38px;
+  width: 38px;
+  padding: 0;
+}
+
+.token-voucher-refresh:disabled,
+.token-voucher-revoke:disabled,
+.token-voucher-form button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.token-voucher-empty {
+  margin: 14px 0 0;
+  padding: 14px;
+  border-radius: 9px;
+  background: rgba(120, 120, 120, 0.07);
+  color: var(--muted-text, #888);
+  font-size: 0.88rem;
+}
+
+.token-voucher-list {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  margin-top: 14px;
+}
+
+.token-voucher-item {
+  padding: 14px;
+  border: 1px solid var(--border-color, rgba(120, 120, 120, 0.2));
+  border-radius: 11px;
+}
+
+.token-voucher-item-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.token-voucher-item-top > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.token-voucher-item-amount {
+  color: var(--muted-text, #888);
+  font-size: 0.85rem;
+}
+
+.token-voucher-status {
+  flex: 0 0 auto;
+  padding: 5px 9px;
+  border-radius: 20px;
+  background: rgba(120, 120, 120, 0.12);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.token-voucher-status-active {
+  color: #16803c;
+  background: rgba(22, 163, 74, 0.1);
+}
+
+.token-voucher-status-redeemed {
+  color: #2563eb;
+  background: rgba(37, 99, 235, 0.1);
+}
+
+.token-voucher-status-revoked,
+.token-voucher-status-expired {
+  color: #b45309;
+  background: rgba(217, 119, 6, 0.1);
+}
+
+.token-voucher-item-details {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 12px;
+  color: var(--muted-text, #888);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.token-voucher-revoke {
+  margin-top: 12px;
+  padding: 7px 10px;
+  border: 1px solid rgba(220, 38, 38, 0.3);
+  border-radius: 8px;
+  background: rgba(220, 38, 38, 0.06);
+  color: #c33;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.82rem;
+}
+
+.token-voucher-spin {
+  animation: token-voucher-rotation 1s linear infinite;
+}
+
+@keyframes token-voucher-rotation {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 600px) {
+  .token-voucher-panel {
+    padding: 16px;
+  }
+
+  .token-voucher-item-top {
+    flex-wrap: wrap;
+  }
+
+  .token-voucher-code {
+    font-size: 1.35rem;
+  }
+
+  .token-voucher-code-row {
+    padding: 9px;
+  }
+}
