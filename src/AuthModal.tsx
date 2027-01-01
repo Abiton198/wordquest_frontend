@@ -373,7 +373,8 @@ export default function AuthModal({
     setMessage("");
 
     try {
-      await activateAccessCode(accessCode.trim());
+      const firebaseIdToken = await user.getIdToken();
+      await activateAccessCode(accessCode.trim(), firebaseIdToken);
 
       setAccessCode("");
 

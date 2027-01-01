@@ -2540,3 +2540,556 @@ button:disabled {
     padding: 9px;
   }
 }
+
+/* ============================================================
+   SHARED WALLET PANEL
+   Owner controls for reusable Shared Wallet invitation codes.
+   Kept separate from Token Voucher styles.
+   ============================================================ */
+
+.shared-wallet-panel {
+  width: 100%;
+  margin-top: 22px;
+  padding: 22px;
+  border: 1px solid var(--border-color, rgba(120, 120, 120, 0.22));
+  border-radius: 16px;
+  background: var(--card-background, rgba(128, 128, 128, 0.035));
+  box-sizing: border-box;
+}
+
+.shared-wallet-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  margin-bottom: 18px;
+}
+
+.shared-wallet-header-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: rgba(59, 130, 246, 0.11);
+  color: #3b82f6;
+}
+
+.shared-wallet-header h2,
+.shared-wallet-header h3 {
+  margin: 0 0 5px;
+  font-size: 1.12rem;
+}
+
+.shared-wallet-header p {
+  margin: 0;
+  color: var(--muted-text, #888);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.shared-wallet-form {
+  display: grid;
+  gap: 14px;
+  margin: 18px 0 24px;
+  padding: 17px;
+  border: 1px solid var(--border-color, rgba(120, 120, 120, 0.2));
+  border-radius: 12px;
+}
+
+.shared-wallet-field {
+  display: grid;
+  gap: 6px;
+}
+
+.shared-wallet-field label {
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+
+.shared-wallet-field input {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 11px;
+  border: 1px solid var(--border-color, rgba(120, 120, 120, 0.3));
+  border-radius: 8px;
+  background: var(--input-background, transparent);
+  color: inherit;
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.shared-wallet-field small,
+.shared-wallet-help {
+  color: var(--muted-text, #888);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.shared-wallet-create-button,
+.shared-wallet-action,
+.shared-wallet-copy-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 39px;
+  padding: 8px 13px;
+  border: 1px solid var(--border-color, rgba(120, 120, 120, 0.25));
+  border-radius: 9px;
+  background: var(--button-background, rgba(128, 128, 128, 0.08));
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.shared-wallet-create-button {
+  justify-self: start;
+  border-color: #2563eb;
+  background: #2563eb;
+  color: white;
+}
+
+.shared-wallet-create-button:disabled,
+.shared-wallet-action:disabled,
+.shared-wallet-copy-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.shared-wallet-created {
+  margin: 18px 0;
+  padding: 15px;
+  border: 1px solid rgba(22, 163, 74, 0.35);
+  border-radius: 12px;
+  background: rgba(22, 163, 74, 0.06);
+}
+
+.shared-wallet-created h3 {
+  margin: 0 0 7px;
+  font-size: 0.98rem;
+}
+
+.shared-wallet-code-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px;
+  border-radius: 9px;
+  background: rgba(128, 128, 128, 0.09);
+}
+
+.shared-wallet-code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 1.12rem;
+  font-weight: 750;
+  letter-spacing: 0.07em;
+}
+
+.shared-wallet-list {
+  display: grid;
+  gap: 13px;
+  margin-top: 18px;
+}
+
+.shared-wallet-item {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--border-color, rgba(120, 120, 120, 0.2));
+  border-radius: 12px;
+  background: var(--card-background, rgba(128, 128, 128, 0.025));
+}
+
+.shared-wallet-item-top,
+.shared-wallet-item-heading,
+.shared-wallet-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.shared-wallet-item-heading {
+  justify-content: flex-start;
+  min-width: 0;
+}
+
+.shared-wallet-item-heading h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 1rem;
+}
+
+.shared-wallet-status {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 4px 8px;
+  border-radius: 20px;
+  background: rgba(22, 163, 74, 0.1);
+  color: #16a34a;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.shared-wallet-status-expired,
+.shared-wallet-status-revoked {
+  background: rgba(220, 38, 38, 0.09);
+  color: #dc2626;
+}
+
+.shared-wallet-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 12px 0;
+  color: var(--muted-text, #888);
+  font-size: 0.82rem;
+}
+
+.shared-wallet-usage {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.shared-wallet-usage > div {
+  padding: 11px;
+  border-radius: 9px;
+  background: rgba(128, 128, 128, 0.07);
+}
+
+.shared-wallet-usage strong,
+.shared-wallet-usage span {
+  display: block;
+}
+
+.shared-wallet-usage strong {
+  font-size: 1.15rem;
+}
+
+.shared-wallet-usage span {
+  margin-top: 3px;
+  color: var(--muted-text, #888);
+  font-size: 0.78rem;
+}
+
+.shared-wallet-members {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.shared-wallet-members h4 {
+  margin: 0 0 2px;
+  font-size: 0.88rem;
+}
+
+.shared-wallet-member {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 8px;
+  background: rgba(128, 128, 128, 0.06);
+}
+
+.shared-wallet-member > div,
+.shared-wallet-member-usage {
+  display: grid;
+  gap: 3px;
+}
+
+.shared-wallet-member strong {
+  font-size: 0.86rem;
+  overflow-wrap: anywhere;
+}
+
+.shared-wallet-member span,
+.shared-wallet-member small {
+  color: var(--muted-text, #888);
+  font-size: 0.75rem;
+}
+
+.shared-wallet-member-usage {
+  flex: 0 0 auto;
+  text-align: right;
+}
+
+.shared-wallet-actions {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  margin-top: 15px;
+}
+
+.shared-wallet-revoke {
+  border-color: rgba(220, 38, 38, 0.3);
+  background: rgba(220, 38, 38, 0.06);
+  color: #dc2626;
+}
+
+.shared-wallet-error {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(220, 38, 38, 0.3);
+  border-radius: 8px;
+  background: rgba(220, 38, 38, 0.06);
+  color: #dc2626;
+  font-size: 0.86rem;
+}
+
+.shared-wallet-empty,
+.shared-wallet-loading {
+  padding: 18px;
+  color: var(--muted-text, #888);
+  text-align: center;
+  font-size: 0.88rem;
+}
+
+.shared-wallet-spin {
+  animation: shared-wallet-rotation 1s linear infinite;
+}
+
+@keyframes shared-wallet-rotation {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 600px) {
+  .shared-wallet-panel {
+    padding: 15px;
+  }
+
+  .shared-wallet-form,
+  .shared-wallet-item {
+    padding: 12px;
+  }
+
+  .shared-wallet-item-top {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .shared-wallet-code-row {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .shared-wallet-copy-button {
+    width: 100%;
+  }
+
+  .shared-wallet-member {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .shared-wallet-member-usage {
+    text-align: left;
+  }
+}
+
+/* Shared Wallet component-specific layout refinements */
+
+.shared-wallet-heading {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-bottom: 16px;
+}
+
+.shared-wallet-heading-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(59, 130, 246, 0.11);
+  color: #3b82f6;
+}
+
+.shared-wallet-heading h3 {
+  margin: 0 0 4px;
+  font-size: 1.08rem;
+}
+
+.shared-wallet-heading p,
+.shared-wallet-description {
+  margin: 0;
+  color: var(--muted-text, #888);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.shared-wallet-gate-message {
+  margin: 12px 0;
+  color: var(--muted-text, #888);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.shared-wallet-information {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 14px 0 18px;
+  padding: 12px;
+  border-radius: 9px;
+  background: rgba(59, 130, 246, 0.07);
+  color: var(--muted-text, #888);
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.shared-wallet-information svg {
+  flex: 0 0 auto;
+  color: #3b82f6;
+}
+
+.shared-wallet-information p {
+  margin: 0;
+}
+
+.shared-wallet-message {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.shared-wallet-success {
+  border: 1px solid rgba(22, 163, 74, 0.3);
+  background: rgba(22, 163, 74, 0.07);
+  color: #16a34a;
+}
+
+.shared-wallet-created-heading,
+.shared-wallet-history-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.shared-wallet-created-heading {
+  color: #16a34a;
+  font-size: 0.92rem;
+}
+
+.shared-wallet-section {
+  margin-top: 22px;
+}
+
+.shared-wallet-section h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 0.96rem;
+}
+
+.shared-wallet-label {
+  display: block;
+  margin-top: 7px;
+  font-size: 0.86rem;
+  font-weight: 650;
+}
+
+.shared-wallet-field-note {
+  display: block;
+  margin-top: -7px;
+  color: var(--muted-text, #888);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.shared-wallet-history-heading {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.shared-wallet-history-heading h4 {
+  margin-bottom: 5px;
+}
+
+.shared-wallet-refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 8px;
+  border: 1px solid var(--border-color, rgba(120, 120, 120, 0.25));
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.shared-wallet-refresh:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.shared-wallet-item-date,
+.shared-wallet-item-details {
+  color: var(--muted-text, #888);
+  font-size: 0.78rem;
+}
+
+.shared-wallet-item-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 16px;
+  margin: 12px 0;
+  line-height: 1.5;
+}
+
+.shared-wallet-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 13px;
+}
+
+.shared-wallet-stats > div {
+  display: grid;
+  gap: 3px;
+  padding: 11px;
+  border-radius: 9px;
+  background: rgba(128, 128, 128, 0.07);
+}
+
+.shared-wallet-stats strong {
+  font-size: 1.1rem;
+}
+
+.shared-wallet-stats span {
+  color: var(--muted-text, #888);
+  font-size: 0.78rem;
+}
+
+.shared-wallet-members-heading {
+  margin-bottom: 3px;
+}
+
+@media (max-width: 600px) {
+  .shared-wallet-history-heading {
+    align-items: flex-start;
+  }
+
+  .shared-wallet-item-details {
+    flex-direction: column;
+    gap: 5px;
+  }
+}

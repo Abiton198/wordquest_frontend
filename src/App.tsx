@@ -49,6 +49,7 @@ import { auth } from "./firebase";
 import AuthModal from "./AuthModal";
 import TokenPurchasePanel from "./TokenPurchasePanel";
 import TokenVoucherPanel from "./TokenVoucherPanel";
+import SharedWalletPanel from "./SharedWalletPanel";
 
 import type {
   Category,
@@ -2324,6 +2325,14 @@ export default function App() {
               user={currentUser}
               onSignIn={() => setAuthModalOpen(true)}
               onWalletRefresh={refreshWallet}
+            />
+
+            {/* SHARED WALLET PANEL
+                Lets the signed-in account create and manage reusable
+                Shared Wallet invitation codes. */}
+            <SharedWalletPanel
+              user={currentUser}
+              onSignIn={() => setAuthModalOpen(true)}
             />
 
             {error && (

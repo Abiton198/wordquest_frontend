@@ -104,6 +104,37 @@ export interface AccessCodeActionRead {
 }
 
 
+/** A registered account enrolled in an owner's Shared Wallet. */
+export interface AccessCodeMemberRead {
+  display_name: string;
+  enrolled_at: string;
+  last_used_at: string | null;
+  puzzle_count: number;
+}
+
+/** Shared Wallet or prepaid access code owned by the signed-in account. */
+export interface AccessCodeRead {
+  id: string;
+  mode: "prepaid" | "shared_wallet";
+  label: string | null;
+  max_members: number | null;
+  allocated_credits: number;
+  remaining_credits: number;
+  used_credits: number;
+  is_active: boolean;
+  expires_at: string | null;
+  revoked_at: string | null;
+  created_at: string;
+  member_count: number;
+  members: AccessCodeMemberRead[];
+}
+
+/** Creation and refresh return the plaintext code only once. */
+export interface AccessCodeCreatedRead extends AccessCodeRead {
+  code: string;
+}
+
+
 /**
  * A request for a token-price calculation.
  *
@@ -512,6 +543,7 @@ export async function linkGuestDevice(
  */
 export async function activateAccessCode(
   code: string,
+  firebaseIdToken: string,
 ): Promise<unknown> {
   const deviceToken = getStoredDeviceToken();
 
@@ -523,12 +555,21 @@ export async function activateAccessCode(
 
   const normalisedCode = code.trim();
 
-  if (!/^\\d{6}$/.test(normalisedCode)) {
+  if (!/^\d{6}$/.test(normalisedCode)) {
     throw new Error("Please enter a valid 6-digit access code.");
+  }
+
+  if (!firebaseIdToken.trim()) {
+    throw new Error(
+      "Firebase authentication is required to activate an access code.",
+    );
   }
 
   return request<unknown>("/api/v1/access-codes/activate", {
     method: "POST",
+    headers: {
+      Authorization: `Bearer ${firebaseIdToken}`,
+    },
     body: JSON.stringify({
       code: normalisedCode,
     }),
@@ -622,6 +663,106 @@ export async function revokeTokenVoucher(
 
   return request<AccessCodeActionRead>(
     `/api/v1/access-codes/${encodeURIComponent(voucherId)}/revoke`,
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${firebaseIdToken}` },
+    },
+  );
+}
+
+/**
+ * Creates a Shared Wallet access code.
+ *
+ * The wallet is not charged when the code is created. Puzzle usage
+ * by enrolled members is charged to the owner's wallet by the backend.
+ */
+export async function createSharedWallet(
+  firebaseIdToken: string,
+  payload: {
+    label?: string;
+    max_members?: number | null;
+    expires_at?: string | null;
+  },
+): Promise<AccessCodeCreatedRead> {
+  if (!firebaseIdToken) {
+    throw new Error("Sign in before creating a Shared Wallet.");
+  }
+
+  if (
+    payload.max_members != null &&
+    (!Number.isInteger(payload.max_members) ||
+      payload.max_members < 1 ||
+      payload.max_members > 100000)
+  ) {
+    throw new Error("The member limit must be a whole number from 1 to 100,000.");
+  }
+
+  return request<AccessCodeCreatedRead>("/api/v1/access-codes", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${firebaseIdToken}` },
+    body: JSON.stringify({
+      mode: "shared_wallet",
+      ...payload,
+    }),
+  });
+}
+
+/** Lists prepaid and Shared Wallet access codes owned by this account. */
+export async function getOwnedAccessCodes(
+  firebaseIdToken: string,
+): Promise<AccessCodeRead[]> {
+  if (!firebaseIdToken) {
+    throw new Error("Sign in to view your access codes.");
+  }
+
+  return request<AccessCodeRead[]>("/api/v1/access-codes", {
+    method: "GET",
+    headers: { Authorization: `Bearer ${firebaseIdToken}` },
+  });
+}
+
+/**
+ * Reissues an owned access code.
+ *
+ * The backend preserves the original settings but starts a fresh
+ * enrolment period. The new plaintext code is returned only once.
+ */
+export async function refreshAccessCode(
+  firebaseIdToken: string,
+  accessCodeId: string,
+): Promise<AccessCodeCreatedRead> {
+  if (!firebaseIdToken) {
+    throw new Error("Sign in to refresh an access code.");
+  }
+
+  if (!accessCodeId.trim()) {
+    throw new Error("An access-code reference is required.");
+  }
+
+  return request<AccessCodeCreatedRead>(
+    `/api/v1/access-codes/${encodeURIComponent(accessCodeId)}/refresh`,
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${firebaseIdToken}` },
+    },
+  );
+}
+
+/** Revokes an owned access code. */
+export async function revokeAccessCode(
+  firebaseIdToken: string,
+  accessCodeId: string,
+): Promise<AccessCodeActionRead> {
+  if (!firebaseIdToken) {
+    throw new Error("Sign in to revoke an access code.");
+  }
+
+  if (!accessCodeId.trim()) {
+    throw new Error("An access-code reference is required.");
+  }
+
+  return request<AccessCodeActionRead>(
+    `/api/v1/access-codes/${encodeURIComponent(accessCodeId)}/revoke`,
     {
       method: "POST",
       headers: { Authorization: `Bearer ${firebaseIdToken}` },
