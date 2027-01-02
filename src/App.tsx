@@ -21,6 +21,8 @@ import {
   RefreshCw,
   Search,
   Sparkles,
+  Sun,
+  Moon,
   Trophy,
   X,
 } from "lucide-react";
@@ -414,6 +416,39 @@ export default function App() {
   /* ----------------------------------------------------------
      GENERAL APPLICATION STATE
      ---------------------------------------------------------- */
+
+
+  // ----------------------------------------------------------
+  // APPLICATION COLOUR THEME
+  // ----------------------------------------------------------
+  // The player's theme preference is stored locally so it
+  // remains selected when WordQuest is refreshed or reopened.
+  //
+  // Light mode is used for first-time visitors. If browser
+  // storage is unavailable, the theme still works for the
+  // current session.
+  const [theme, setTheme] = useState<"light" | "dark">(() => {
+    try {
+      return window.localStorage.getItem("wordquest-theme") === "dark"
+        ? "dark"
+        : "light";
+    } catch {
+      return "light";
+    }
+  });
+
+  // Apply the selected theme to the entire document.
+  // The data-theme attribute is used by the theme CSS rules.
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
+
+    try {
+      window.localStorage.setItem("wordquest-theme", theme);
+    } catch {
+      // Theme switching remains available if storage is blocked.
+    }
+  }, [theme]);
 
   const [screen, setScreen] = useState<Screen>("home");
 
@@ -1629,6 +1664,20 @@ export default function App() {
                 currentUser.phoneNumber ||
                 "My account"
               : "Account / Sign in"}
+          </button>
+
+          {/* Compact light/dark theme switch. */}
+          <button
+            className="icon-button theme-toggle"
+            type="button"
+            title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            aria-pressed={theme === "dark"}
+            onClick={() =>
+              setTheme((current) => current === "dark" ? "light" : "dark")
+            }
+          >
+            {theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}
           </button>
 
           <button

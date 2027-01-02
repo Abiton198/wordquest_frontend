@@ -3093,3 +3093,443 @@ button:disabled {
     gap: 5px;
   }
 }
+
+
+/* WORDQUEST DARK THEME */
+
+/* ============================================================
+   WORDQUEST DARK THEME
+   ============================================================
+
+   The theme is activated by:
+       <html data-theme="dark">
+
+   The original light theme remains unchanged. These rules
+   provide a coordinated dark appearance across the landing
+   page, puzzle screen, account, wallet, shared wallet and
+   authentication modal.
+
+   The purple WordQuest brand and puzzle success/error colours
+   are intentionally preserved.
+   ============================================================ */
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    background: #11131d;
+    color: #e9eaf3;
+
+    --wq-dark-page: #11131d;
+    --wq-dark-surface: #1b1e2b;
+    --wq-dark-surface-raised: #222637;
+    --wq-dark-border: #34394d;
+    --wq-dark-text: #e9eaf3;
+    --wq-dark-muted: #a5abc0;
+    --wq-dark-input: #171a27;
+}
+
+:root[data-theme="dark"] body {
+    background: var(--wq-dark-page) !important;
+    color: var(--wq-dark-text);
+}
+
+:root[data-theme="dark"] .app-shell {
+    background: var(--wq-dark-page);
+    color: var(--wq-dark-text);
+}
+
+/* Top navigation */
+:root[data-theme="dark"] .topbar {
+    background: #181b28 !important;
+    border-bottom-color: var(--wq-dark-border) !important;
+}
+
+:root[data-theme="dark"] .brand {
+    color: #f0f0f7 !important;
+}
+
+:root[data-theme="dark"] .brand-accent {
+    color: #9389ff !important;
+}
+
+:root[data-theme="dark"] .api-status {
+    color: var(--wq-dark-muted);
+}
+
+:root[data-theme="dark"] .icon-button {
+    background: var(--wq-dark-surface-raised) !important;
+    border-color: var(--wq-dark-border) !important;
+    color: #d7d9e8 !important;
+}
+
+:root[data-theme="dark"] .icon-button:hover {
+    background: #30354a !important;
+    border-color: #7770d9 !important;
+}
+
+:root[data-theme="dark"] .theme-toggle {
+    color: #f4d47b !important;
+}
+
+:root[data-theme="dark"] .wallet-chip {
+    background: #292641 !important;
+    border-color: #514b83 !important;
+    color: #e5e0ff !important;
+}
+
+:root[data-theme="dark"] .auth-trigger {
+    background: #292d40 !important;
+    border-color: var(--wq-dark-border) !important;
+    color: #e9eaf3 !important;
+}
+
+/* Main page and general text */
+:root[data-theme="dark"] .home-main,
+:root[data-theme="dark"] .game-main,
+:root[data-theme="dark"] .account-main {
+    color: var(--wq-dark-text);
+}
+
+:root[data-theme="dark"] h1,
+:root[data-theme="dark"] h2,
+:root[data-theme="dark"] h3,
+:root[data-theme="dark"] h4,
+:root[data-theme="dark"] .hero h1,
+:root[data-theme="dark"] .section-heading,
+:root[data-theme="dark"] .account-main h1,
+:root[data-theme="dark"] .account-main h2 {
+    color: var(--wq-dark-text);
+}
+
+:root[data-theme="dark"] p,
+:root[data-theme="dark"] .hero p,
+:root[data-theme="dark"] .setup-note,
+:root[data-theme="dark"] .section-description,
+:root[data-theme="dark"] .account-description,
+:root[data-theme="dark"] .muted,
+:root[data-theme="dark"] small {
+    color: var(--wq-dark-muted);
+}
+
+/* Landing page, game and account surfaces */
+:root[data-theme="dark"] .setup-panel,
+:root[data-theme="dark"] .category-card,
+:root[data-theme="dark"] .difficulty-card,
+:root[data-theme="dark"] .progress-card,
+:root[data-theme="dark"] .board-card,
+:root[data-theme="dark"] .word-list,
+:root[data-theme="dark"] .word-card,
+:root[data-theme="dark"] .account-panel,
+:root[data-theme="dark"] .resume-panel,
+:root[data-theme="dark"] .token-purchase-panel,
+:root[data-theme="dark"] .token-voucher-panel,
+:root[data-theme="dark"] .shared-wallet-panel,
+:root[data-theme="dark"] .shared-wallet-item,
+:root[data-theme="dark"] .shared-wallet-member,
+:root[data-theme="dark"] .wallet-details {
+    background: var(--wq-dark-surface) !important;
+    border-color: var(--wq-dark-border) !important;
+    color: var(--wq-dark-text);
+}
+
+/* Cards and panels that use nested content */
+:root[data-theme="dark"] .category-card *,
+:root[data-theme="dark"] .difficulty-card *,
+:root[data-theme="dark"] .progress-card *,
+:root[data-theme="dark"] .board-card *,
+:root[data-theme="dark"] .word-list *,
+:root[data-theme="dark"] .account-panel *,
+:root[data-theme="dark"] .resume-panel *,
+:root[data-theme="dark"] .token-purchase-panel *,
+:root[data-theme="dark"] .token-voucher-panel *,
+:root[data-theme="dark"] .shared-wallet-panel *,
+:root[data-theme="dark"] .shared-wallet-item *,
+:root[data-theme="dark"] .shared-wallet-member * {
+    border-color: var(--wq-dark-border);
+}
+
+/* Text inside the main cards */
+:root[data-theme="dark"] .category-card,
+:root[data-theme="dark"] .difficulty-card,
+:root[data-theme="dark"] .word-card,
+:root[data-theme="dark"] .account-panel,
+:root[data-theme="dark"] .resume-panel,
+:root[data-theme="dark"] .token-purchase-panel,
+:root[data-theme="dark"] .token-voucher-panel,
+:root[data-theme="dark"] .shared-wallet-panel {
+    color: var(--wq-dark-text);
+}
+
+/* Game toolbar and secondary controls */
+:root[data-theme="dark"] .game-toolbar,
+:root[data-theme="dark"] .game-toolbar button,
+:root[data-theme="dark"] .secondary-button,
+:root[data-theme="dark"] .wallet-details button {
+    border-color: var(--wq-dark-border);
+}
+
+:root[data-theme="dark"] .game-toolbar button,
+:root[data-theme="dark"] .secondary-button {
+    background: var(--wq-dark-surface-raised);
+    color: var(--wq-dark-text);
+}
+
+/* Puzzle board: keep the letter grid readable. */
+:root[data-theme="dark"] .letter-grid {
+    background: #171a27 !important;
+    border-color: var(--wq-dark-border) !important;
+}
+
+:root[data-theme="dark"] .grid-cell {
+    background: #252a3b;
+    border-color: #3a4055;
+    color: #f0f1f8;
+}
+
+:root[data-theme="dark"] .grid-cell:hover {
+    background: #343952;
+}
+
+/* Preserve the existing correct and incorrect selection feedback. */
+:root[data-theme="dark"] .grid-cell.found-cell,
+:root[data-theme="dark"] .grid-cell.correct-cell {
+    background: #176b4d !important;
+    border-color: #35bd87 !important;
+    color: #ffffff !important;
+}
+
+:root[data-theme="dark"] .grid-cell.wrong-cell {
+    background: #782f3b !important;
+    border-color: #df6978 !important;
+    color: #ffffff !important;
+}
+
+:root[data-theme="dark"] .feedback-message.success {
+    color: #66d6a5;
+}
+
+:root[data-theme="dark"] .feedback-message.error {
+    color: #ff8c99;
+}
+
+/* Form fields */
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] textarea,
+:root[data-theme="dark"] select {
+    color-scheme: dark;
+    background: var(--wq-dark-input) !important;
+    border-color: var(--wq-dark-border) !important;
+    color: var(--wq-dark-text) !important;
+}
+
+:root[data-theme="dark"] input::placeholder,
+:root[data-theme="dark"] textarea::placeholder {
+    color: #858ca3 !important;
+}
+
+:root[data-theme="dark"] input:focus,
+:root[data-theme="dark"] textarea:focus,
+:root[data-theme="dark"] select:focus {
+    border-color: #8177ef !important;
+}
+
+/* Word meaning modal */
+:root[data-theme="dark"] .meaning-modal {
+    background: var(--wq-dark-surface) !important;
+    border-color: var(--wq-dark-border) !important;
+    color: var(--wq-dark-text) !important;
+}
+
+:root[data-theme="dark"] .meaning-modal h2,
+:root[data-theme="dark"] .meaning-modal h3,
+:root[data-theme="dark"] .meaning-modal p {
+    color: var(--wq-dark-text);
+}
+
+/* Authentication modal (AuthModal.css is imported separately). */
+:root[data-theme="dark"] .auth-modal,
+:root[data-theme="dark"] .auth-modal-content,
+:root[data-theme="dark"] .auth-modal-card,
+:root[data-theme="dark"] .auth-dialog,
+:root[data-theme="dark"] .auth-form {
+    background: var(--wq-dark-surface) !important;
+    border-color: var(--wq-dark-border) !important;
+    color: var(--wq-dark-text) !important;
+}
+
+:root[data-theme="dark"] .auth-modal h1,
+:root[data-theme="dark"] .auth-modal h2,
+:root[data-theme="dark"] .auth-modal h3,
+:root[data-theme="dark"] .auth-modal label,
+:root[data-theme="dark"] .auth-modal p,
+:root[data-theme="dark"] .auth-modal-content h1,
+:root[data-theme="dark"] .auth-modal-content h2,
+:root[data-theme="dark"] .auth-modal-content label,
+:root[data-theme="dark"] .auth-dialog h1,
+:root[data-theme="dark"] .auth-dialog h2,
+:root[data-theme="dark"] .auth-dialog label {
+    color: var(--wq-dark-text) !important;
+}
+
+/* Common separators and subtle secondary surfaces */
+:root[data-theme="dark"] hr {
+    border-color: var(--wq-dark-border);
+}
+
+:root[data-theme="dark"] .free-play-auth-button {
+    background: #302b55;
+    border-color: #51498c;
+    color: #e3dfff;
+}
+
+/* Keyboard accessibility for the theme switch. */
+.theme-toggle:focus-visible {
+    outline: 3px solid rgba(125, 113, 239, 0.45);
+    outline-offset: 3px;
+}
+
+/* Keep the theme switch visible even where the help icon is
+   hidden to save space on smaller mobile screens. */
+@media (max-width: 650px) {
+    .topbar .theme-toggle {
+        display: grid !important;
+        flex: 0 0 34px;
+        width: 34px;
+        height: 34px;
+        min-width: 34px;
+        padding: 0;
+    }
+
+    .topbar-right {
+        gap: 8px;
+    }
+}
+
+@media (max-width: 380px) {
+    .topbar .theme-toggle {
+        flex-basis: 31px;
+        width: 31px;
+        height: 31px;
+        min-width: 31px;
+    }
+}
+
+/* Respect the user's reduced-motion accessibility preference. */
+@media (prefers-reduced-motion: reduce) {
+    :root[data-theme="dark"] *,
+    :root[data-theme="dark"] *::before,
+    :root[data-theme="dark"] *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+    }
+}
+
+
+
+/* ============================================================
+   WORDQUEST DARK AUTHENTICATION MODAL REFINEMENTS
+   ============================================================ */
+
+/* Modal container and close control */
+:root[data-theme="dark"] .auth-modal {
+    background: #1b1e2b !important;
+    border-color: #34394d !important;
+    color: #e9eaf3 !important;
+}
+
+:root[data-theme="dark"] .auth-modal-close {
+    background: #292d40 !important;
+    border-color: #41465a !important;
+    color: #dce0ee !important;
+}
+
+:root[data-theme="dark"] .auth-modal-close:hover {
+    background: #383d53 !important;
+}
+
+/* Modal branding and descriptive text */
+:root[data-theme="dark"] .auth-modal-brand,
+:root[data-theme="dark"] .auth-modal-intro,
+:root[data-theme="dark"] .auth-modal-footer,
+:root[data-theme="dark"] .auth-account-details,
+:root[data-theme="dark"] .auth-divider,
+:root[data-theme="dark"] .auth-access-heading {
+    color: #e9eaf3 !important;
+}
+
+:root[data-theme="dark"] .auth-account-summary,
+:root[data-theme="dark"] .auth-access-section,
+:root[data-theme="dark"] .auth-recaptcha {
+    background: #222637 !important;
+    border-color: #34394d !important;
+    color: #e9eaf3 !important;
+}
+
+:root[data-theme="dark"] .auth-account-avatar {
+    background: #343052 !important;
+    color: #e5e0ff !important;
+}
+
+/* Authentication labels and fields */
+:root[data-theme="dark"] .auth-field-label {
+    color: #c4c9da !important;
+}
+
+:root[data-theme="dark"] .auth-input {
+    background: #171a27 !important;
+    border-color: #41465a !important;
+    color: #f0f1f8 !important;
+}
+
+:root[data-theme="dark"] .auth-input::placeholder {
+    color: #858ca3 !important;
+}
+
+:root[data-theme="dark"] .auth-input:focus {
+    border-color: #8177ef !important;
+}
+
+/* Google sign-in and secondary controls */
+:root[data-theme="dark"] .auth-google-button {
+    background: #252a3b !important;
+    border-color: #41465a !important;
+    color: #f0f1f8 !important;
+}
+
+:root[data-theme="dark"] .auth-google-button:hover {
+    background: #30364a !important;
+}
+
+:root[data-theme="dark"] .auth-text-button {
+    color: #a69eff !important;
+}
+
+/* Keep primary authentication actions in WordQuest purple. */
+:root[data-theme="dark"] .auth-primary-button,
+:root[data-theme="dark"] .auth-continue-button {
+    background: #6658df !important;
+    border-color: #6658df !important;
+    color: #ffffff !important;
+}
+
+:root[data-theme="dark"] .auth-primary-button:hover,
+:root[data-theme="dark"] .auth-continue-button:hover {
+    background: #5548ce !important;
+}
+
+/* Preserve clear success and error feedback. */
+:root[data-theme="dark"] .auth-success-text {
+    color: #66d6a5 !important;
+}
+
+:root[data-theme="dark"] .auth-error {
+    background: #3a222b !important;
+    border-color: #70404c !important;
+    color: #ff9aa6 !important;
+}
+
+:root[data-theme="dark"] .auth-message {
+    background: #222637 !important;
+    border-color: #41465a !important;
+    color: #e9eaf3 !important;
+}
+
