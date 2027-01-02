@@ -3533,3 +3533,295 @@ button:disabled {
     color: #e9eaf3 !important;
 }
 
+
+
+
+/* ============================================================
+   NEW PUZZLE CATEGORY AND DIFFICULTY MODAL
+   ============================================================ */
+
+.new-puzzle-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(20, 22, 36, 0.68);
+    backdrop-filter: blur(5px);
+    overflow-y: auto;
+}
+
+.new-puzzle-modal {
+    position: relative;
+    width: min(760px, 100%);
+    max-height: min(90vh, 900px);
+    overflow-y: auto;
+    padding: 30px;
+    border: 1px solid #e5e6ef;
+    border-radius: 22px;
+    background: #ffffff;
+    color: #25263a;
+    box-shadow: 0 24px 80px rgba(12, 14, 30, 0.28);
+    animation: newPuzzleModalAppear 180ms ease-out;
+}
+
+@keyframes newPuzzleModalAppear {
+    from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.985);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.new-puzzle-modal-close {
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border: 1px solid #e5e6ef;
+    border-radius: 11px;
+    background: #f7f7fb;
+    color: #55566b;
+    cursor: pointer;
+}
+
+.new-puzzle-modal-close:hover {
+    background: #eeeeF8;
+    color: #5548ce;
+}
+
+.new-puzzle-modal-heading {
+    padding-right: 42px;
+    margin-bottom: 26px;
+}
+
+.new-puzzle-modal-eyebrow {
+    color: #7466dc;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+}
+
+.new-puzzle-modal-heading h2 {
+    margin: 8px 0;
+    color: #25263a;
+    font-size: clamp(22px, 4vw, 29px);
+    line-height: 1.2;
+}
+
+.new-puzzle-modal-heading p {
+    margin: 0;
+    color: #77788b;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.new-puzzle-modal-section {
+    margin-top: 23px;
+}
+
+.new-puzzle-modal-section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.new-puzzle-modal-section-heading strong {
+    color: #303146;
+    font-size: 14px;
+}
+
+.new-puzzle-modal-section-heading span {
+    color: #85869a;
+    font-size: 12px;
+}
+
+.new-puzzle-category-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.new-puzzle-category-grid .category-card {
+    min-width: 0;
+}
+
+.new-puzzle-modal .difficulty-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.new-puzzle-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px solid #ececf2;
+}
+
+.new-puzzle-modal-cancel,
+.new-puzzle-modal-create {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 11px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 750;
+    cursor: pointer;
+    transition: background 150ms ease, transform 150ms ease;
+}
+
+.new-puzzle-modal-cancel {
+    border: 1px solid #dedfea;
+    background: #ffffff;
+    color: #55566b;
+}
+
+.new-puzzle-modal-cancel:hover {
+    background: #f4f4f9;
+}
+
+.new-puzzle-modal-create {
+    border: 1px solid #6658df;
+    background: #6658df;
+    color: #ffffff;
+}
+
+.new-puzzle-modal-create:hover:not(:disabled) {
+    background: #5548ce;
+    transform: translateY(-1px);
+}
+
+.new-puzzle-modal button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+:root[data-theme="dark"] .new-puzzle-modal {
+    border-color: #34394d;
+    background: #1b1e2b;
+    color: #e9eaf3;
+}
+
+:root[data-theme="dark"] .new-puzzle-modal-heading h2,
+:root[data-theme="dark"] .new-puzzle-modal-section-heading strong {
+    color: #f0f1f8;
+}
+
+:root[data-theme="dark"] .new-puzzle-modal-heading p,
+:root[data-theme="dark"] .new-puzzle-modal-section-heading span {
+    color: #a7adc0;
+}
+
+:root[data-theme="dark"] .new-puzzle-modal-close {
+    border-color: #41465a;
+    background: #292d40;
+    color: #dce0ee;
+}
+
+:root[data-theme="dark"] .new-puzzle-modal-close:hover {
+    background: #383d53;
+    color: #ffffff;
+}
+
+:root[data-theme="dark"] .new-puzzle-modal-actions {
+    border-color: #34394d;
+}
+
+:root[data-theme="dark"] .new-puzzle-modal-cancel {
+    border-color: #41465a;
+    background: #252a3b;
+    color: #e9eaf3;
+}
+
+:root[data-theme="dark"] .new-puzzle-modal-cancel:hover {
+    background: #30364a;
+}
+
+:root[data-theme="dark"] .new-puzzle-modal .category-card,
+:root[data-theme="dark"] .new-puzzle-modal .difficulty-card {
+    background: #222637;
+    border-color: #41465a;
+    color: #e9eaf3;
+}
+
+:root[data-theme="dark"] .new-puzzle-modal .category-card.selected,
+:root[data-theme="dark"] .new-puzzle-modal .difficulty-card.selected {
+    background: #302b55;
+    border-color: #8177ef;
+}
+
+:root[data-theme="dark"] .new-puzzle-modal .category-name,
+:root[data-theme="dark"] .new-puzzle-modal .difficulty-top {
+    color: #f0f1f8;
+}
+
+:root[data-theme="dark"] .new-puzzle-modal .category-description,
+:root[data-theme="dark"] .new-puzzle-modal .difficulty-description {
+    color: #a7adc0;
+}
+
+@media (max-width: 600px) {
+    .new-puzzle-modal-overlay {
+        align-items: flex-start;
+        padding: 12px;
+    }
+
+    .new-puzzle-modal {
+        max-height: calc(100vh - 24px);
+        padding: 22px 16px;
+        border-radius: 17px;
+    }
+
+    .new-puzzle-modal-heading {
+        padding-right: 35px;
+    }
+
+    .new-puzzle-category-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .new-puzzle-modal .difficulty-grid {
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+
+    .new-puzzle-modal-actions {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .new-puzzle-modal-cancel,
+    .new-puzzle-modal-create {
+        width: 100%;
+        min-height: 46px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .new-puzzle-modal {
+        animation: none;
+    }
+
+    .new-puzzle-modal *,
+    .new-puzzle-modal *::before,
+    .new-puzzle-modal *::after {
+        transition-duration: 0.01ms !important;
+    }
+}

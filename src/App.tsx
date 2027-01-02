@@ -481,6 +481,18 @@ export default function App() {
   const [difficulty, setDifficulty] =
     useState<Difficulty>("easy");
 
+  // Controls the category/difficulty selection modal shown after
+  // the player completes a puzzle and chooses New Puzzle.
+  const [newPuzzleModalOpen, setNewPuzzleModalOpen] = useState(false);
+
+  // Temporary selections are committed only when the player confirms.
+  const [draftCategoryId, setDraftCategoryId] = useState<string>(
+    String(fallbackCategories[0].id),
+  );
+
+  const [draftDifficulty, setDraftDifficulty] =
+    useState<Difficulty>("easy");
+
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
 
   const [loading, setLoading] = useState(false);
@@ -1131,7 +1143,10 @@ export default function App() {
    * The frontend does not deduct tokens or decide whether a
    * player is entitled to start a puzzle.
    */
-  const startGame = useCallback(async () => {
+  const startGame = useCallback(async (
+    requestedCategoryId: string = categoryId,
+    requestedDifficulty: Difficulty = difficulty,
+  ) => {
     if (!progressCheckComplete) {
       setError(
         progressCheckError ||
@@ -1147,7 +1162,11 @@ export default function App() {
       return;
     }
 
-    if (apiOnline !== true || !selectedCategory) {
+    const requestedCategory = categories.find(
+      (item) => String(item.id) === String(requestedCategoryId),
+    );
+
+    if (apiOnline !== true || !requestedCategory) {
       setError(
         "Please wait for the category service to connect before starting a puzzle.",
       );
@@ -1201,8 +1220,8 @@ export default function App() {
         : undefined;
 
       const nextPuzzle = await generatePuzzle(
-        categoryId,
-        difficulty,
+        requestedCategoryId,
+        requestedDifficulty,
         undefined,
         firebaseIdToken,
       );
@@ -1263,6 +1282,7 @@ export default function App() {
     }
   }, [
     apiOnline,
+    categories,
     selectedCategory,
     guestReady,
     activeProgress,
@@ -2134,7 +2154,7 @@ export default function App() {
 
               <button
                 className="primary-button"
-                onClick={startGame}
+                onClick={() => void startGame()}
                 disabled={
                   loading ||
                   loadingCategories ||
@@ -2672,7 +2692,14 @@ export default function App() {
                     </span>
                   </div>
 
-                  <button onClick={startGame}>
+                  <button
+                    onClick={() => {
+                      setDraftCategoryId(categoryId);
+                      setDraftDifficulty(difficulty);
+                      setNewPuzzleModalOpen(true);
+                    }}
+                    disabled={loading || loadingCategories}
+                  >
                     <RefreshCw size={15} />
                     Play again
                   </button>
@@ -2752,12 +2779,17 @@ export default function App() {
 
               <button
                 className="secondary-button"
-                onClick={startGame}
+                onClick={() => {
+                  setDraftCategoryId(categoryId);
+                  setDraftDifficulty(difficulty);
+                  setNewPuzzleModalOpen(true);
+                }}
                 disabled={
                   loading ||
                   !guestReady ||
                   !allFound ||
-                  !!activeProgress
+                  !!activeProgress ||
+                  loadingCategories
                 }
                 title={
                   !allFound
@@ -2776,6 +2808,184 @@ export default function App() {
             <span>Keep exploring. Keep learning.</span>
           </footer>
         </main>
+      )}
+
+      {/* ======================================================
+          NEW PUZZLE CATEGORY AND DIFFICULTY MODAL
+          ====================================================== */}
+
+      {newPuzzleModalOpen && (
+        <div
+          className="new-puzzle-modal-overlay"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !loading) {
+              setNewPuzzleModalOpen(false);
+            }
+          }}
+        >
+          <section
+            className="new-puzzle-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="new-puzzle-modal-title"
+          >
+            <button
+              type="button"
+              className="new-puzzle-modal-close"
+              aria-label="Close new puzzle settings"
+              disabled={loading}
+              onClick={() => setNewPuzzleModalOpen(false)}
+            >
+              <X size={20} />
+            </button>
+
+            <div className="new-puzzle-modal-heading">
+              <span className="new-puzzle-modal-eyebrow">
+                YOUR NEXT WORD QUEST
+              </span>
+              <h2 id="new-puzzle-modal-title">
+                Ready for a new challenge?
+              </h2>
+              <p>
+                Choose a different topic, change the difficulty,
+                or keep your current settings.
+              </p>
+            </div>
+
+            <div className="new-puzzle-modal-section">
+              <div className="new-puzzle-modal-section-heading">
+                <strong>Choose a category</strong>
+                <span>{categories.length} topics available</span>
+              </div>
+
+              <div className="new-puzzle-category-grid">
+                {categories.map((category, index) => (
+                  <button
+                    key={String(category.id)}
+                    type="button"
+                    className={`category-card ${
+                      draftCategoryId === String(category.id)
+                        ? "selected"
+                        : ""
+                    }`}
+                    disabled={loading}
+                    aria-pressed={
+                      draftCategoryId === String(category.id)
+                    }
+                    onClick={() =>
+                      setDraftCategoryId(String(category.id))
+                    }
+                  >
+                    <span
+                      className={`category-icon category-${index % 5}`}
+                    >
+                      {["⚛", "⌘", "🌱", "🏅", "🌿"][index % 5]}
+                    </span>
+                    <span className="category-name">
+                      {category.name}
+                    </span>
+                    <span className="category-description">
+                      {category.description || "Explore this topic"}
+                    </span>
+                    {draftCategoryId === String(category.id) && (
+                      <span className="selected-check">
+                        <Check size={13} />
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="new-puzzle-modal-section">
+              <div className="new-puzzle-modal-section-heading">
+                <strong>Choose your difficulty</strong>
+                <span>Change the challenge level</span>
+              </div>
+
+              <div className="difficulty-grid">
+                {difficulties.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`difficulty-card ${
+                      draftDifficulty === item.id ? "selected" : ""
+                    }`}
+                    disabled={loading}
+                    aria-pressed={draftDifficulty === item.id}
+                    onClick={() => setDraftDifficulty(item.id)}
+                  >
+                    <span className="difficulty-top">
+                      <span>{item.label}</span>
+                      <span className="grid-size">{item.size}</span>
+                    </span>
+                    <span className="difficulty-description">
+                      {item.description}
+                    </span>
+                    <span className="difficulty-indicator">
+                      {draftDifficulty === item.id ? (
+                        <Check size={13} />
+                      ) : (
+                        <span />
+                      )}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="new-puzzle-modal-actions">
+              <button
+                type="button"
+                className="new-puzzle-modal-cancel"
+                disabled={loading}
+                onClick={() => setNewPuzzleModalOpen(false)}
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                className="new-puzzle-modal-create"
+                disabled={
+                  loading ||
+                  !guestReady ||
+                  !progressCheckComplete ||
+                  !categories.some(
+                    (item) =>
+                      String(item.id) === String(draftCategoryId),
+                  )
+                }
+                onClick={() => {
+                  const confirmedCategoryId = draftCategoryId;
+                  const confirmedDifficulty = draftDifficulty;
+
+                  // Commit the player's choices and create one new puzzle.
+                  setCategoryId(confirmedCategoryId);
+                  setDifficulty(confirmedDifficulty);
+                  setNewPuzzleModalOpen(false);
+
+                  void startGame(
+                    confirmedCategoryId,
+                    confirmedDifficulty,
+                  );
+                }}
+              >
+                {loading ? (
+                  <>
+                    <LoaderCircle className="spin" size={17} />
+                    Creating puzzle…
+                  </>
+                ) : (
+                  <>
+                    <Sparkles size={17} />
+                    Create New Puzzle
+                  </>
+                )}
+              </button>
+            </div>
+          </section>
+        </div>
       )}
 
       {/* ======================================================
